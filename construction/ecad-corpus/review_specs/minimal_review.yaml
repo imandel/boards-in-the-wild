@@ -1,0 +1,53 @@
+{
+  "schema_version": "review-spec/v1",
+  "spec_id": "minimal-coco-component-review-v1",
+  "task": {
+    "id": "component_projection_review",
+    "title": "Component projection review",
+    "subject_type": "board_instance_annotation"
+  },
+  "subject": {"id_field": "subject_id"},
+  "media": [
+    {"key": "photo", "uri_field": "photo_uri", "kind": "image", "role": "primary"},
+    {"key": "cad_render", "uri_field": "cad_render_uri", "kind": "render", "role": "comparison"},
+    {"key": "overlay", "uri_field": "overlay_uri", "kind": "overlay", "role": "comparison", "optional": true}
+  ],
+  "layout": {"mode": "coco_component_overlay"},
+  "geometry": {
+    "image_size_field": "image_size",
+    "transform_field": "board_to_photo_transform",
+    "coco_annotations_field": "coco_annotations",
+    "component_annotations_field": "component_annotations"
+  },
+  "metadata": ["design_id", "board_side", "candidate_rank"],
+  "labels": [
+    {"value": "good", "title": "Good projection", "hotkey": "g"},
+    {"value": "wrong_side_or_version", "title": "Wrong side or version", "hotkey": "w"},
+    {"value": "bad_component_projection", "title": "Bad component projection", "hotkey": "p"},
+    {"value": "bad_geometry", "title": "Bad geometry or transform", "hotkey": "b"},
+    {"value": "bare_or_unpopulated", "title": "Bare or unpopulated board", "hotkey": "u"}
+  ],
+  "decision": {
+    "revision_required": true,
+    "comment": {"enabled": true, "required": false},
+    "conflict": {"enabled": true}
+  },
+  "keyboard": {
+    "accept": "g",
+    "reject": "r",
+    "next": "j",
+    "previous": "k",
+    "save": "enter",
+    "skip": "s",
+    "comment": "c"
+  },
+  "ordering": {
+    "sort": [
+      {"field": "design_id", "direction": "asc"},
+      {"field": "candidate_rank", "direction": "asc"}
+    ],
+    "filters": [
+      {"id": "unresolved", "field": "review_status", "equals": "unresolved"}
+    ]
+  }
+}

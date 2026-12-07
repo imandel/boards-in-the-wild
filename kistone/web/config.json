@@ -1,0 +1,56 @@
+{
+  "board": "../boards/Adafruit-ItsyBitsy-RP2040/Adafruit%20ItsyBitsy%20RP2040.kicad_pcb",
+  "browser_registration": false,
+  "views": [
+    {
+      "id": "front",
+      "label": "Front",
+      "side": "F",
+      "photo": "../images/PXL_20260617_164915653.MP.jpg",
+      "H_render_to_photo": [
+        0.03002886843871714,
+        -1.0416438721570604,
+        1901.0926285042472,
+        0.9543646733305139,
+        -0.0779835946784564,
+        523.2494232991885,
+        0.000020199189770198183,
+        -0.00005951537654089861,
+        0.9764102879375798
+      ],
+      "render_bbox": { "x": 84, "y": 332, "w": 1077, "h": 541 },
+      "match": {
+        "source": "precomputed-browser-xfeat-worker",
+        "recipe": "mask_silk_edge_boardfit_browser_v1",
+        "scale": 0.5,
+        "inliers": 79,
+        "score": 23.23166954377884
+      }
+    },
+    {
+      "id": "back",
+      "label": "Back",
+      "side": "B",
+      "photo": "../images/PXL_20260617_224202262.MP.jpg",
+      "H_render_to_photo": [
+        -0.006463805386866118,
+        1.2055506273456622,
+        904.31077751616,
+        -1.1577662532074349,
+        0.039364527326585894,
+        1662.7334554374659,
+        -0.00000940045915973246,
+        0.00003206585077401124,
+        1.0090661566457115
+      ],
+      "render_bbox": { "x": 40, "y": 428, "w": 900, "h": 452 },
+      "match": {
+        "source": "precomputed-browser-xfeat-worker",
+        "recipe": "mask_silk_edge_boardfit_browser_v1",
+        "scale": 0.6,
+        "inliers": 257,
+        "score": 79.55004773544697
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "kistone-pcb-overlay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun web/build.mjs",
+    "serve": "python3 -m http.server 8770",
+    "gen:config": "uv run kistone-generate-config"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.1"
+  }
+}

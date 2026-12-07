@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+#SBATCH --job-name=ecad-norm-finalize
+#SBATCH --partition=default_partition
+#SBATCH --requeue
+#SBATCH --constraint=avx2
+#SBATCH --cpus-per-task=2
+#SBATCH --mem=16G
+#SBATCH --time=01:00:00
+
+set -euo pipefail
+: "${ECAD_WORKTREE:?}" "${PLAN_ROOT:?}" "${RUN_ROOT:?}" "${MODE:?}"
+SCRATCH="${SLURM_TMPDIR:-/tmp}/ecad-finalize-${SLURM_JOB_ID}"
+mkdir -p "$SCRATCH/home" "$SCRATCH/tmp" "$SCRATCH/xdg"
+export HOME="$SCRATCH/home" TMPDIR="$SCRATCH/tmp" XDG_CACHE_HOME="$SCRATCH/xdg"
+cd "$ECAD_WORKTREE"
+case "$MODE" in
+  merge-hashes)
+    uv run python -m ecad_corpus.normalize.production merge-hashes \
+      --plan-root "$PLAN_ROOT" --run-root "$RUN_ROOT" ;;
+  merge-results)
+    : "${HASH_MERGE_ROOT:?}"
+    uv run python -m ecad_corpus.normalize.production merge-results \
+      --plan-root "$PLAN_ROOT" --hash-merge-root "$HASH_MERGE_ROOT" --run-root "$RUN_ROOT" ;;
+  validate)
+    uv run python -m ecad_corpus.normalize.production validate \
+      --plan-root "$PLAN_ROOT" --run-root "$RUN_ROOT" ;;
+  *) echo "unknown MODE=$MODE" >&2; exit 2 ;;
+esac

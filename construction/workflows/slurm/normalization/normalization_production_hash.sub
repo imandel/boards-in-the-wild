@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#SBATCH --job-name=ecad-norm-hash
+#SBATCH --partition=default_partition
+#SBATCH --requeue
+#SBATCH --constraint=avx2
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=8G
+#SBATCH --time=02:00:00
+
+set -euo pipefail
+: "${ECAD_WORKTREE:?}" "${PLAN_ROOT:?}" "${RUN_ROOT:?}"
+: "${LEGACY_HW_ROOT:?}" "${LEGACY_OSHWA_ROOT:?}" "${SLURM_ARRAY_TASK_ID:?}"
+SCRATCH="${SLURM_TMPDIR:-/tmp}/ecad-hash-${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID}"
+mkdir -p "$SCRATCH/home" "$SCRATCH/tmp" "$SCRATCH/xdg"
+export HOME="$SCRATCH/home" TMPDIR="$SCRATCH/tmp" XDG_CACHE_HOME="$SCRATCH/xdg"
+cd "$ECAD_WORKTREE"
+uv run python -m ecad_corpus.normalize.production hash-shard \
+  --plan-root "$PLAN_ROOT" --run-root "$RUN_ROOT" \
+  --source-root "legacy_hw=$LEGACY_HW_ROOT" \
+  --source-root "legacy_oshwa=$LEGACY_OSHWA_ROOT" \
+  --shard-id "$SLURM_ARRAY_TASK_ID" --workers 8

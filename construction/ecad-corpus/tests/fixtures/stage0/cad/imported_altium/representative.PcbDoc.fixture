@@ -1,0 +1,19 @@
+# SYNTHETIC FIXTURE ONLY: representative imported-format contract input
+# This is intentionally not a production Altium binary and must not be sent to
+# an Altium or KiCad parser as evidence of importer compatibility.
+[Document]
+Format=Altium_PcbDoc_Representative
+ImportRoute=altium_ascii_fixture
+BoardOutline=10,10;90,10;90,60;10,60
+[Component:R1]
+Side=Top
+Center=25,25
+Body=4,2
+[Component:C1]
+Side=Bottom
+Center=55,40
+Body=4,2
+[Expected]
+FrontBack=true
+NormalizedBoard=true
+RenderedSides=front,back

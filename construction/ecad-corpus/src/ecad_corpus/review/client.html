@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ecad review</title>
+<style>
+  :root { --bg:#14161a; --panel:#1d2026; --text:#d7dae0; --dim:#8a8f98; --accent:#4da3ff; --good:#41c46a; --warn:#e0b341; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, sans-serif; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+  header { display:flex; align-items:center; gap:16px; padding:6px 14px; background:var(--panel); border-bottom:1px solid #000; flex:none; }
+  header h1 { font-size:14px; margin:0; font-weight:600; }
+  #progressbar { flex:1; height:8px; background:#2a2e36; border-radius:4px; overflow:hidden; }
+  #progressfill { height:100%; width:0; background:var(--good); transition:width .15s; }
+  #counts { color:var(--dim); white-space:nowrap; }
+  main { flex:1; display:flex; min-height:0; }
+  #mediaarea { flex:1; display:grid; gap:4px; padding:4px; min-width:0; }
+  .pane { position:relative; overflow:hidden; background:#0b0c0e; border:1px solid #2a2e36; border-radius:4px; }
+  .pane.activepane { border-color:var(--accent); }
+  .pane img { position:absolute; top:0; left:0; transform-origin:0 0; user-select:none; -webkit-user-drag:none; image-rendering:auto; }
+  .pane .tag { position:absolute; top:6px; left:8px; z-index:2; background:rgba(0,0,0,.65); color:var(--text); padding:1px 8px; border-radius:3px; font-size:12px; }
+  .pointcanvas { position:absolute; inset:0; width:100%; height:100%; cursor:crosshair; touch-action:none; }
+  .pointstats { margin:8px 0; padding:8px; background:#15181d; border-radius:4px; color:var(--dim); font:12px ui-monospace,monospace; }
+  .pointinstructions { color:var(--dim); font-size:12px; margin:8px 0; }
+  .pointinstructions strong { color:var(--text); }
+  .pointbtn { display:block; width:100%; margin:5px 0; padding:7px; border:1px solid #3a404b; border-radius:4px; background:#262a31; color:var(--text); cursor:pointer; }
+  .pointbtn.primary { border-color:var(--good); background:#1d3a26; }
+  .pointbtn.danger { border-color:#8b4545; }
+  .geometrycanvas { position:absolute; inset:0; width:100%; height:100%; cursor:crosshair; touch-action:none; }
+  .geometrytoolbar { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin:8px 0; }
+  .geometrytoolbar .pointbtn { margin:0; }
+  .geometrypoint { margin:8px 0; padding:7px; background:#15181d; border-radius:4px; }
+  .geometrypoint strong { text-transform:capitalize; }
+  .geometrypoint .formoptions { margin-top:5px; }
+  .geometryerror { color:#ff8585; font-size:12px; }
+  aside { width:290px; flex:none; background:var(--panel); border-left:1px solid #000; padding:10px 12px; overflow-y:auto; }
+  aside h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:14px 0 6px; }
+  aside h2:first-child { margin-top:0; }
+  .labelbtn { display:flex; justify-content:space-between; width:100%; margin:3px 0; padding:6px 10px; background:#262a31; color:var(--text); border:1px solid #333842; border-radius:4px; cursor:pointer; font:inherit; text-align:left; }
+  .labelbtn:hover { border-color:var(--accent); }
+  .labelbtn.selected { background:#1d3a26; border-color:var(--good); }
+  .labelbtn kbd { color:var(--dim); }
+  .formfield { margin:10px 0; padding-left:8px; border-left:3px solid transparent; }
+  .formfield.active { border-left-color:#ffd84d; }
+  .formfield strong { display:block; margin-bottom:4px; }
+  .formoption .hk { color:#8a93a2; margin-right:5px; }
+  .formoptions { display:flex; flex-wrap:wrap; gap:4px; }
+  .formoption { padding:5px 8px; background:#262a31; color:var(--text); border:1px solid #3a404b; border-radius:4px; cursor:pointer; }
+  .formoption.selected { background:#1d3a26; border-color:var(--good); }
+  .formlegend { padding:7px; background:#15181d; border-radius:4px; font-size:12px; }
+  .legendrow { display:flex; align-items:center; gap:7px; margin:3px 0; }
+  .swatch { width:18px; height:4px; display:inline-block; }
+  .fieldswatch { width:14px; height:14px; border-radius:3px; margin-right:6px; vertical-align:-2px; border:1px solid rgba(0,0,0,.5); }
+  #formnotes { width:100%; min-height:55px; background:#0b0c0e; color:var(--text); border:1px solid #333842; border-radius:4px; padding:6px; }
+  #formcomplete { width:100%; margin-top:9px; padding:8px; background:#1d3a26; color:var(--text); border:1px solid var(--good); border-radius:4px; cursor:pointer; }
+  #formcomplete:disabled { opacity:.4; cursor:not-allowed; }
+  kbd { background:#2a2e36; border-radius:3px; padding:0 6px; font:12px ui-monospace, monospace; }
+  #meta { font:12px ui-monospace, monospace; word-break:break-all; color:var(--dim); }
+  #meta div { margin-bottom:4px; }
+  #meta b { color:var(--text); font-weight:600; }
+  #commentrow textarea { width:100%; background:#0b0c0e; color:var(--text); border:1px solid #333842; border-radius:4px; padding:6px; font:inherit; resize:vertical; min-height:40px; }
+  #statusline { color:var(--dim); font-size:12px; margin-top:8px; }
+  #help { position:fixed; inset:0; background:rgba(0,0,0,.82); display:none; z-index:10; align-items:center; justify-content:center; }
+  #help.open { display:flex; }
+  #help .card { background:var(--panel); border-radius:8px; padding:22px 30px; max-width:520px; }
+  #help table { border-collapse:collapse; }
+  #help td { padding:3px 14px 3px 0; color:var(--dim); }
+  #help td:first-child { color:var(--text); }
+  #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#262a31; border:1px solid #333842; padding:6px 18px; border-radius:5px; opacity:0; transition:opacity .2s; z-index:11; }
+  #toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="tasktitle">loading…</h1>
+  <div id="progressbar"><div id="progressfill"></div></div>
+  <div id="counts"></div>
+</header>
+<main>
+  <div id="mediaarea"></div>
+  <aside>
+    <h2 id="labeltitle">Labels</h2>
+    <div id="labels"></div>
+    <h2 id="commenttitle">Comment <kbd>c</kbd></h2>
+    <div id="commentrow"><textarea id="comment" rows="2" tabindex="-1"></textarea></div>
+    <h2>Subject</h2>
+    <div id="meta"></div>
+    <div id="statusline"></div>
+    <h2>Keys <kbd>?</kbd></h2>
+    <div id="keyhint" style="color:var(--dim);font-size:12px"></div>
+  </aside>
+</main>
+<div id="help"><div class="card"><h3>Keyboard</h3><table id="helptable"></table></div></div>
+<div id="toast"></div>
+<script>
+"use strict";
+let S = null;            // session payload
+let idx = 0;             // current item index
+let flip = 0;            // visible media index in flip mode
+let flipMode = false;    // single-pane flip-in-place
+let saving = false;      // suppress overlapping hotkey/click decision requests
+let view = {x:0, y:0, k:1};
+let pointPayload = null;
+let pointPending = null;
+let pointImages = {};
+let pointViews = {};
+let pointCanvases = {};
+let pointQueuedSave = null;
+let formPayload = null;
+let formField = 0;       // keyboard-focused structured field index
+let notesTimer = null;   // debounce for the free-text note
+let formSubject = null;
+let formQueuedSave = null;
+let geometryPayload = null;
+let geometrySubject = null;
+let geometryReferenceVisible = true;
+let geometryImage = null;
+let geometryCanvas = null;
+let geometryView = null;
+let geometryDraft = null;
+let geometryPointPending = null;
+let geometryDraggedVertex = null;
+let geometryQueuedSave = null;
+let geometryImageValid = false;
+const $ = id => document.getElementById(id);
+
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"), 1400); }
+
+async function load(){
+  S = await (await fetch("/api/session")).json();
+  $("tasktitle").textContent = S.task.title;
+  const first = S.items.findIndex(it => !resolved(it));
+  idx = first >= 0 ? first : 0;
+  renderLabels(); renderHelp(); render(); prefetch();
+}
+
+function item(){ return S.items[idx]; }
+
+function pointMode(){ return S && S.layout_mode === "point_correspondence"; }
+function structuredMode(){ return S && S.layout_mode === "structured_form"; }
+function geometryMode(){ return S && S.layout_mode === "geometry_form"; }
+function resolved(it){
+  if (pointMode()) return ["complete", "unusable"].includes(it.label);
+  return (structuredMode() || geometryMode()) ? it.label === "complete" : Boolean(it.label);
+}
+
+function renderLabels(){
+  if (pointMode()){
+    renderPointControls();
+    return;
+  }
+  if (geometryMode()){
+    $("labeltitle").textContent = "Geometry review";
+    $("commenttitle").style.display = "none";
+    $("commentrow").style.display = "none";
+    return;
+  }
+  if (structuredMode()){
+    $("labeltitle").textContent = "Review fields";
+    $("commenttitle").style.display = "none";
+    $("commentrow").style.display = "none";
+    renderStructuredControls();
+    return;
+  }
+  const box = $("labels"); box.innerHTML = "";
+  for (const l of S.labels){
+    const b = document.createElement("button");
+    b.className = "labelbtn"; b.dataset.value = l.value; b.tabIndex = -1;
+    b.innerHTML = `<span>${l.title}</span>` + (l.hotkey ? `<kbd>${l.hotkey}</kbd>` : "");
+    b.onclick = () => decide(l.value);
+    box.appendChild(b);
+  }
+  $("keyhint").textContent = "j/k next/prev · u undo · Shift+s skip · f flip · 0 reset zoom";
+}
+
+function renderHelp(){
+  if (pointMode()){
+    const rows = [["click CAD, then photo","add correspondence"],
+      ["drag / wheel","pan / zoom"],["z","undo last point"],
+      ["c","complete relation"],["x","mark unusable"],
+      ["j / k","next / previous"],["0","reset views"],["Esc","cancel pending CAD point"]];
+    $("helptable").innerHTML = rows.map(r => `<tr><td><kbd>${r[0]}</kbd></td><td>${r[1]}</td></tr>`).join("");
+    return;
+  }
+  if (geometryMode()){
+    const rows = [["new polygon","begin visible region"],["click","add vertex / set point"],
+      ["close polygon","finish and save region"],["drag / wheel","pan / zoom"],
+      ["j / k","next / previous"],["0","reset view"]];
+    $("helptable").innerHTML = rows.map(r => `<tr><td><kbd>${r[0]}</kbd></td><td>${r[1]}</td></tr>`).join("");
+    return;
+  }
+  if (structuredMode()){
+    const rows = [["click option","save partial form"],["complete button","mark resolved"],
+      ["j / →","next"],["k / ←","previous"],["Shift+s","skip"]];
+    $("helptable").innerHTML = rows.map(r => `<tr><td><kbd>${r[0]}</kbd></td><td>${r[1]}</td></tr>`).join("");
+    return;
+  }
+  const rows = [["j / →","next"],["k / ←","previous"],["u","undo decision"],["Shift+s","skip"],
+    ["c","focus comment"],["f","toggle flip-in-place"],["1–9","show media N"],
+    ["0","reset zoom"],["drag / wheel","pan / zoom"],["?","toggle help"]];
+  for (const l of S.labels) if (l.hotkey) rows.unshift([l.hotkey, "label: " + l.title]);
+  $("helptable").innerHTML = rows.map(r => `<tr><td><kbd>${r[0]}</kbd></td><td>${r[1]}</td></tr>`).join("");
+}
+
+// A field that grades an outline the render never drew has one honest answer, and the
+// bundle already knows it: the row's body_status / instance_status is "refused". Ask a
+// person to say not_available 155 times and some of them will say "correct" instead —
+// a previous audit found 66 of 224 did. So the form answers those itself and skips them.
+const ABSENT_EVIDENCE = {body_housing_extent: "body_status", complete_instance_extent: "instance_status"};
+function evidenceAbsent(field, it){
+  const statusKey = ABSENT_EVIDENCE[field.key];
+  if (!statusKey) return false;
+  const status = (it.metadata || {})[statusKey];
+  return status != null && status !== "candidate" && status !== "selected";
+}
+function presetAbsentFields(payload, it){
+  for (const field of S.form.fields){
+    if (evidenceAbsent(field, it) && !payload.fields[field.key]){
+      const value = fieldValueFor(field, ["not_available"]);
+      if (value) payload.fields[field.key] = value;
+    }
+  }
+  return payload;
+}
+
+function loadStructuredPayload(it){
+  const blank = {schema_version:S.form.schema_version,fields:{},notes:"",context:S.form.context};
+  if (!it.comment) return presetAbsentFields(blank, it);
+  try {
+    const parsed = JSON.parse(it.comment);
+    if (parsed.schema_version === S.form.schema_version && parsed.fields && parsed.context)
+      return presetAbsentFields(parsed, it);
+  } catch (_) {}
+  return presetAbsentFields(blank, it);
+}
+
+function structuredReady(){
+  return S.form.fields.every(field => !field.required || formPayload.fields[field.key]);
+}
+
+function renderStructuredControls(){
+  const it=item(), box=$("labels");
+  if (formSubject !== it.subject_id){
+    formSubject=it.subject_id; formPayload=loadStructuredPayload(it); formField=0;
+  }
+  formField=Math.min(Math.max(formField,0),S.form.fields.length-1);
+  box.innerHTML = "";
+  if (S.form.legend.length){
+    const legend=document.createElement("div"); legend.className="formlegend";
+    const heading=document.createElement("strong"); heading.textContent="Overlay legend"; legend.appendChild(heading);
+    for (const entry of S.form.legend){
+      const row=document.createElement("div"); row.className="legendrow";
+      row.innerHTML=`<span class="swatch" style="background:${entry.color}"></span><span>${entry.label}</span>`;
+      legend.appendChild(row);
+    }
+    box.appendChild(legend);
+  }
+  S.form.fields.forEach((field,fieldIndex) => {
+    const keys=optionHotkeys(field);
+    const group=document.createElement("div"); group.className="formfield"+(fieldIndex===formField?" active":"");
+    const title=document.createElement("strong");
+    const colour=legendColourFor(field);
+    if (colour){
+      const swatch=document.createElement("span"); swatch.className="swatch fieldswatch";
+      swatch.style.background=colour; title.appendChild(swatch);
+    }
+    title.appendChild(document.createTextNode(field.title+(field.required?" *":"")));
+    group.appendChild(title);
+    const options=document.createElement("div"); options.className="formoptions";
+    field.options.forEach((option,optionIndex) => {
+      const button=document.createElement("button"); button.className="formoption";
+      if (fieldIndex===formField && keys[optionIndex])
+        button.innerHTML=`<span class="hk">${keys[optionIndex]}</span>${option.title}`;
+      else button.textContent=option.title;
+      button.classList.toggle("selected",formPayload.fields[field.key]===option.value);
+      button.onclick=()=>{formField=fieldIndex;chooseStructuredOption(optionIndex);};
+      options.appendChild(button);
+    });
+    group.appendChild(options); box.appendChild(group);
+  });
+  const notes=document.createElement("textarea"); notes.id="formnotes"; notes.placeholder="Notes (optional)"; notes.value=formPayload.notes||"";
+  // Typing used to post a decision per character. Hold the text locally and save once
+  // the reviewer pauses or leaves the box.
+  notes.oninput=()=>{
+    formPayload.notes=notes.value;
+    clearTimeout(notesTimer);
+    notesTimer=setTimeout(()=>saveStructured(false),800);
+  };
+  notes.onblur=()=>{clearTimeout(notesTimer);saveStructured(false);};
+  box.appendChild(notes);
+  const complete=document.createElement("button"); complete.id="formcomplete"; complete.textContent="Mark form complete"; complete.disabled=!structuredReady();
+  complete.onclick=()=>saveStructured(true); box.appendChild(complete);
+  $("keyhint").textContent="1-9 choose · 0 unclear · a all-correct · o occluded · i illegible · tab field · enter complete · j/k next/prev";
+}
+
+// Match a field to its legend entry by shared words, so the header can carry the colour of
+// the line it asks about. Purely by content: a legend that stops describing a field simply
+// loses its swatch rather than showing a wrong one.
+function legendColourFor(field){
+  const words=text=>new Set(String(text||"").toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>=4));
+  const wanted=words(field.title);
+  let best=null, bestScore=0;
+  for (const entry of (S.form.legend||[])){
+    const have=[...words(entry.label)];
+    let score=0;
+    // Prefix match so a plural in one place still meets a singular in the other.
+    for (const word of wanted) if (have.some(h=>h.startsWith(word)||word.startsWith(h))) score+=1;
+    if (score>bestScore){ bestScore=score; best=entry.color; }
+  }
+  return bestScore>0 ? best : null;
+}
+
+// Hotkeys follow the meaning of an option, not its position, so the same key always
+// means the same thing while moving down the form. Abstentions sit on 0 and 9 at the
+// far end of the row; everything else keeps its reading order on 1 upwards.
+const ABSTAIN_KEYS={unclear:"0",not_available:"9",not_visible:"9"};
+
+function optionHotkeys(field){
+  const keys=[]; let next=1;
+  field.options.forEach((option,index)=>{
+    const fixed=ABSTAIN_KEYS[option.value];
+    keys[index]=fixed || (next<=8 ? String(next++) : "");
+  });
+  return keys;
+}
+
+// Preference order matters: an occluded part is unclear, which is not the same as
+// not_available, which means no outline was drawn at all.
+function fieldValueFor(field,names){
+  for (const name of names){
+    if (field.options.some(option=>option.value===name)) return name;
+  }
+  return null;
+}
+
+function chooseStructuredOption(optionIndex){
+  const field=S.form.fields[formField];
+  if (!field || optionIndex==null || optionIndex>=field.options.length) return;
+  formPayload.fields[field.key]=field.options[optionIndex].value;
+  const it=item();
+  while (formField < S.form.fields.length-1){
+    formField+=1;
+    if (!evidenceAbsent(S.form.fields[formField], it)) break;
+  }
+  renderStructuredControls();
+  saveStructured(false);
+}
+
+function handleStructuredKey(e){
+  const k=e.key;
+  if (k === "Tab"){ e.preventDefault();
+    const count=S.form.fields.length;
+    formField=((formField+(e.shiftKey?-1:1))%count+count)%count;
+    renderStructuredControls(); return true; }
+  if (k === "Enter"){ e.preventDefault(); saveStructured(true); return true; }
+  if (k === "a"){ e.preventDefault();
+    for (const field of S.form.fields){
+      if (evidenceAbsent(field, item())) continue;
+      formPayload.fields[field.key]=field.options[0].value;
+    }
+    formField=S.form.fields.length-1; renderStructuredControls(); saveStructured(false);
+    toast("all correct — check, then press enter"); return true; }
+  if (k === "o" || k === "i"){ e.preventDefault();
+    // Both answer unclear, because that is the only abstention the schema offers. The note
+    // keeps the reason, and the reasons want different fixes: something covering the part
+    // may be worth another angle, a blown or unreadable photograph needs another exposure.
+    const reason = k === "o" ? "occluded" : "illegible";
+    for (const field of S.form.fields){
+      const value=fieldValueFor(field,["unclear","not_visible","not_available"]);
+      if (value) formPayload.fields[field.key]=value;
+    }
+    if (!new RegExp("\\b"+reason+"\\b").test(formPayload.notes||"")){
+      formPayload.notes=(formPayload.notes ? formPayload.notes.trim()+" " : "")+reason;
+    }
+    formField=S.form.fields.length-1; renderStructuredControls(); saveStructured(false);
+    toast(reason+" — all fields unclear, reason noted; press enter"); return true; }
+  if (/^[0-9]$/.test(k)){ e.preventDefault();
+    const field=S.form.fields[formField];
+    if (field) chooseStructuredOption(optionHotkeys(field).indexOf(k));
+    return true; }
+  return false;
+}
+
+async function saveStructured(complete){
+  if (saving){formQueuedSave=Boolean(formQueuedSave)||complete;toast("save queued…");return;}
+  if (complete && !structuredReady()){toast("choose every required field");return;}
+  saving=true;
+  const it=item(), label=complete?"complete":"in_progress";
+  const body={subject_id:it.subject_id,label,comment:JSON.stringify(formPayload)};
+  try {
+    const resp=await fetch("/api/decision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if (!resp.ok){toast("save failed: "+(await resp.json()).error);return;}
+    const saved=await resp.json(); it.revision=saved.revision;it.label=label;it.comment=body.comment;
+    updateHeader();$("statusline").textContent=`item ${idx+1}/${S.items.length} · ${label} · revision ${saved.revision}`;
+    toast(complete?"form complete":"partial form saved");
+    if (complete && formQueuedSave === null){
+      const next=S.items.findIndex((entry,position)=>position>idx&&!resolved(entry));
+      const wrap=next>=0?next:S.items.findIndex(entry=>!resolved(entry));
+      if (wrap>=0){idx=wrap;formSubject=null;render();prefetch();} else {render();toast("all forms complete ✔");}
+    }
+  } finally {
+    saving=false;
+    if (formQueuedSave !== null){const queued=formQueuedSave;formQueuedSave=null;setTimeout(()=>saveStructured(queued),0);}
+  }
+}
+
+function paneCount(){
+  const media = item().media;
+  if (flipMode || S.layout_mode === "single_image" || S.layout_mode === "overlay") return 1;
+  return media.length;
+}
+
+function render(){
+  if (pointMode()){
+    renderPointCorrespondence();
+    return;
+  }
+  if (geometryMode()){
+    renderGeometryForm();
+    return;
+  }
+  const it = item(), area = $("mediaarea");
+  const single = paneCount() === 1;
+  flip = Math.min(flip, it.media.length - 1);
+  area.style.gridTemplateColumns = single ? "1fr" : `repeat(${Math.min(it.media.length,3)}, 1fr)`;
+  area.innerHTML = "";
+  const shown = single ? [it.media[flip]] : it.media;
+  for (const m of shown){
+    const pane = document.createElement("div");
+    pane.className = "pane";
+    pane.innerHTML = `<span class="tag">${m.key}${single && it.media.length>1 ? ` (${flip+1}/${it.media.length})` : ""}</span>`;
+    const img = document.createElement("img");
+    img.src = m.url; img.alt = m.key;
+    img.onload = () => fit(pane, img);
+    pane.appendChild(img);
+    attachPanZoom(pane, img);
+    area.appendChild(pane);
+  }
+  const md = Object.entries(it.metadata || {}).map(([k,v]) =>
+    `<div><b>${k}</b>: ${v === null ? "" : String(v)}</div>`).join("");
+  $("meta").innerHTML = `<div><b>subject</b>: ${it.subject_id}</div>` +
+    (it.rank !== null && it.rank !== undefined ? `<div><b>rank</b>: ${it.rank}</div>` : "") + md;
+  if (structuredMode()) renderStructuredControls();
+  else {
+    $("comment").value = it.comment || "";
+    for (const b of document.querySelectorAll(".labelbtn"))
+      b.classList.toggle("selected", it.label === b.dataset.value);
+  }
+  $("statusline").textContent = `item ${idx+1}/${S.items.length}` +
+    (it.label ? ` · labeled: ${it.label} (rev ${it.revision})` : " · unlabeled");
+  updateHeader();
+}
+
+function blankGeometryPayload(){
+  const geometry={};
+  if (S.annotation.editable_polygon_set_key)
+    geometry[S.annotation.editable_polygon_set_key]=[];
+  for (const point of S.annotation.points) geometry[point.key]=null;
+  return {schema_version:"geometry-form/v1",fields:{},geometry,notes:"",context:S.form.context};
+}
+
+function loadGeometryPayload(it){
+  if (it.comment){
+    try {
+      const parsed=JSON.parse(it.comment);
+      if (parsed.schema_version==="geometry-form/v1" && parsed.fields && parsed.geometry){
+        if (S.annotation.editable_polygon_set_key &&
+            !Array.isArray(parsed.geometry[S.annotation.editable_polygon_set_key]))
+          parsed.geometry[S.annotation.editable_polygon_set_key]=[];
+        for (const point of S.annotation.points)
+          if (!(point.key in parsed.geometry)) parsed.geometry[point.key]=null;
+        return parsed;
+      }
+    } catch (_) {}
+  }
+  return blankGeometryPayload();
+}
+
+function geometrySize(it){
+  const value=it.geometry[S.annotation.image_size_field];
+  if (Array.isArray(value) && value.length===2) return {width:Number(value[0]),height:Number(value[1])};
+  if (value && typeof value==="object") return {width:Number(value.width),height:Number(value.height)};
+  return {width:0,height:0};
+}
+
+function asPolygonSet(value){
+  if (!Array.isArray(value) || !value.length) return [];
+  if (Array.isArray(value[0]) && value[0].length===2 && typeof value[0][0]==="number") return [value];
+  return value;
+}
+
+function geometryPolygons(){
+  const key=S.annotation.editable_polygon_set_key;
+  return key ? geometryPayload.geometry[key] : [];
+}
+
+function geometryPointInPolygon(point,polygon){
+  let inside=false;
+  for (let i=0,j=polygon.length-1;i<polygon.length;j=i++){
+    const a=polygon[j],b=polygon[i];
+    const cross=(b[0]-a[0])*(point[1]-a[1])-(b[1]-a[1])*(point[0]-a[0]);
+    if (Math.abs(cross)<1e-7 && point[0]>=Math.min(a[0],b[0])-1e-7 && point[0]<=Math.max(a[0],b[0])+1e-7 && point[1]>=Math.min(a[1],b[1])-1e-7 && point[1]<=Math.max(a[1],b[1])+1e-7) return true;
+    if ((a[1]>point[1])!==(b[1]>point[1]) && point[0]<(b[0]-a[0])*(point[1]-a[1])/(b[1]-a[1])+a[0]) inside=!inside;
+  }
+  return inside;
+}
+
+function geometrySegmentsIntersect(a,b,c,d){
+  const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+  const on=(p,q,r)=>Math.abs(orient(p,q,r))<=1e-9 && r[0]>=Math.min(p[0],q[0])-1e-9 && r[0]<=Math.max(p[0],q[0])+1e-9 && r[1]>=Math.min(p[1],q[1])-1e-9 && r[1]<=Math.max(p[1],q[1])+1e-9;
+  const values=[orient(a,b,c),orient(a,b,d),orient(c,d,a),orient(c,d,b)];
+  return ((values[0]>0&&values[1]<0)||(values[1]>0&&values[0]<0)) && ((values[2]>0&&values[3]<0)||(values[3]>0&&values[2]<0)) ||
+    Math.abs(values[0])<=1e-9&&on(a,b,c) || Math.abs(values[1])<=1e-9&&on(a,b,d) || Math.abs(values[2])<=1e-9&&on(c,d,a) || Math.abs(values[3])<=1e-9&&on(c,d,b);
+}
+
+function geometryPolygonValid(polygon){
+  if (!Array.isArray(polygon) || polygon.length<3) return false;
+  const size=geometrySize(item());
+  if (polygon.some(point=>!Array.isArray(point)||point.length!==2||point.some(value=>typeof value!=="number"||!Number.isFinite(value))||point[0]<0||point[0]>size.width||point[1]<0||point[1]>size.height)) return false;
+  const distinct=new Set(polygon.map(point=>`${point[0]},${point[1]}`));
+  const area=Math.abs(polygon.reduce((sum,a,index)=>{const b=polygon[(index+1)%polygon.length];return sum+a[0]*b[1]-b[0]*a[1];},0));
+  if (distinct.size<3 || area<=1e-9) return false;
+  for (let left=0;left<polygon.length;left++) for (let right=left+1;right<polygon.length;right++){
+    if (right===left+1 || (left===0&&right===polygon.length-1)) continue;
+    if (geometrySegmentsIntersect(polygon[left],polygon[(left+1)%polygon.length],polygon[right],polygon[(right+1)%polygon.length])) return false;
+  }
+  return true;
+}
+
+function geometryVisiblePointsInsidePolygons(){
+  const polygons=geometryPolygons();
+  return S.annotation.points.every(point=>{
+    const coordinate=geometryPayload.geometry[point.key];
+    return geometryPayload.fields[point.status_field]!=="visible" ||
+      (coordinate && polygons.some(polygon=>geometryPointInPolygon(coordinate,polygon)));
+  });
+}
+
+function geometryReady(){
+  if (!geometryImageValid || geometryDraft) return false;
+  if (!S.form.fields.every(field=>!field.required || geometryPayload.fields[field.key])) return false;
+  const visibility=geometryPayload.fields[S.annotation.status_field];
+  const points=S.annotation.points.map(point=>({
+    status:geometryPayload.fields[point.status_field],
+    coordinate:geometryPayload.geometry[point.key]
+  }));
+  if (S.annotation.profile==="paired_point_marker"){
+    if (!points.every(point=>["visible","not_visible","unclear"].includes(point.status) &&
+        (point.status==="visible" ? Array.isArray(point.coordinate) : point.coordinate===null))) return false;
+    if (visibility==="visible") return points.some(point=>point.status==="visible");
+    if (visibility==="not_visible") return points.every(point=>point.status==="not_visible");
+    return visibility==="unclear" && points.every(point=>point.coordinate===null) && points.some(point=>point.status==="unclear");
+  }
+  if (S.annotation.profile==="point_marker"){
+    const marker=points[0];
+    return Boolean(marker && marker.status===visibility && (
+      visibility==="visible" ? Array.isArray(marker.coordinate) :
+      ["not_visible","unclear"].includes(visibility) && marker.coordinate===null
+    ));
+  }
+  const polygons=geometryPolygons();
+  if (visibility==="not_visible")
+    return polygons.length===0 && points.every(point=>point.status && point.status!=="visible" && point.coordinate===null);
+  if (visibility==="unclear")
+    return polygons.length===0 && points.every(point=>point.status==="unclear" && point.coordinate===null);
+  if (!polygons.length || !polygons.every(geometryPolygonValid)) return false;
+  if (visibility==="visible_complete")
+    return points.every(point=>point.status==="visible" && Array.isArray(point.coordinate)) && geometryVisiblePointsInsidePolygons();
+  if (visibility==="visible_partial")
+    return points.every(point=>point.status && (point.status==="visible" ? Array.isArray(point.coordinate) : point.coordinate===null)) &&
+      points.some(point=>point.status!=="visible") && geometryVisiblePointsInsidePolygons();
+  return false;
+}
+
+function setGeometryField(key,value){
+  const point=S.annotation.points.find(candidate=>candidate.status_field===key);
+  if (geometryPayload.fields[key]===value){
+    if (point && value==="visible"){
+      geometryPointPending=point.key;
+      toast(`click image to replace ${point.title}`);
+    }
+    return;
+  }
+  geometryPayload.fields[key]=value;
+  if (S.annotation.profile==="paired_point_marker"){
+    if (point && value==="visible") geometryPayload.fields[S.annotation.status_field]="visible";
+    if (key===S.annotation.status_field && ["not_visible","unclear"].includes(value)){
+      geometryPointPending=null;
+      for (const p of S.annotation.points){geometryPayload.geometry[p.key]=null;geometryPayload.fields[p.status_field]=value;}
+    }
+  }
+  if (point){
+    geometryPayload.geometry[point.key]=null;
+    if (value==="visible"){
+      geometryPointPending=point.key;
+      renderGeometryControls();drawGeometry();saveGeometry(false,false);
+      toast(`click image to set ${point.title}`);return;
+    }
+    if (geometryPointPending===point.key) geometryPointPending=null;
+  }
+  if (key===S.annotation.status_field && S.annotation.profile==="visible_contact" && ["not_visible","unclear"].includes(value)){
+    if (S.annotation.editable_polygon_set_key)
+      geometryPayload.geometry[S.annotation.editable_polygon_set_key]=[];
+    geometryDraft=null; geometryPointPending=null;
+    for (const annotationPoint of S.annotation.points){
+      geometryPayload.geometry[annotationPoint.key]=null;
+      const status=geometryPayload.fields[annotationPoint.status_field];
+      if ((value==="not_visible" && status==="visible") ||
+          (value==="unclear" && status!=="unclear"))
+        delete geometryPayload.fields[annotationPoint.status_field];
+    }
+  }
+  renderGeometryControls(); drawGeometry(); saveGeometry(false,false);
+}
+
+function renderGeometryControls(){
+  const box=$("labels");box.innerHTML="";
+  if (S.annotation.profile==="paired_point_marker" && S.annotation.reference_polygon_fields.length){
+    const toggle=document.createElement("button");toggle.className="pointbtn";toggle.textContent=geometryReferenceVisible?"Hide model proposals (h)":"Show model proposals (h)";
+    toggle.onclick=()=>{geometryReferenceVisible=!geometryReferenceVisible;renderGeometryControls();drawGeometry();};box.appendChild(toggle);
+  }
+  for (const field of S.form.fields){
+    const group=document.createElement("div");group.className="formfield";
+    const title=document.createElement("strong");title.textContent=field.title+(field.required?" *":"");group.appendChild(title);
+    const options=document.createElement("div");options.className="formoptions";
+    for (const option of field.options){
+      const button=document.createElement("button");button.className="formoption";button.textContent=option.title;
+      button.classList.toggle("selected",geometryPayload.fields[field.key]===option.value);
+      button.onclick=()=>setGeometryField(field.key,option.value);options.appendChild(button);
+    }
+    group.appendChild(options);box.appendChild(group);
+  }
+  const terminal=!["visible_complete","visible_partial"].includes(geometryPayload.fields[S.annotation.status_field]);
+  if (S.annotation.profile==="visible_contact"){
+    const tools=document.createElement("div");tools.className="geometrytoolbar";
+    tools.innerHTML='<button id="geometrynew" class="pointbtn">New polygon</button><button id="geometryclose" class="pointbtn primary">Close polygon</button><button id="geometryundo" class="pointbtn">Undo</button><button id="geometryclear" class="pointbtn danger">Clear geometry</button>';
+    box.appendChild(tools);
+    $("geometrynew").onclick=()=>{geometryDraft=[];geometryPointPending=null;renderGeometryControls();drawGeometry();};
+    $("geometryclose").onclick=closeGeometryPolygon;
+    $("geometryundo").onclick=undoGeometry;
+    $("geometryclear").onclick=clearGeometry;
+    $("geometrynew").disabled=terminal;
+    $("geometryclose").disabled=terminal || !geometryDraft || !geometryPolygonValid(geometryDraft);
+  }
+  const notes=document.createElement("textarea");notes.id="formnotes";notes.placeholder="Notes (optional)";notes.value=geometryPayload.notes||"";
+  notes.onchange=()=>{geometryPayload.notes=notes.value;saveGeometry(false,false);};box.appendChild(notes);
+  const complete=document.createElement("button");complete.id="formcomplete";complete.textContent="Mark geometry complete";complete.disabled=!geometryReady();
+  complete.onclick=()=>saveGeometry(true,true);box.appendChild(complete);
+  if (!geometryImageValid){const error=document.createElement("div");error.className="geometryerror";error.textContent="Image dimensions do not match the session contract.";box.appendChild(error);}
+  $("keyhint").textContent=S.annotation.profile==="visible_contact"
+    ? "new/close/undo/clear polygons · drag polygon vertices · set point statuses independently · completed edits save"
+    : S.annotation.profile==="paired_point_marker"
+      ? "1/2 select tip · click to place/replace · wheel zoom · drag pan · h proposals · Enter complete · j/k next/previous · 0 reset view"
+      : "set marker status · click image to place visible marker · completed edits save";
+}
+
+function renderGeometryForm(){
+  const it=item(),area=$("mediaarea"),media=it.media.find(entry=>entry.key===S.annotation.image_media_key);
+  if (geometrySubject!==it.subject_id){geometrySubject=it.subject_id;geometryPayload=loadGeometryPayload(it);geometryReferenceVisible=S.annotation.profile!=="paired_point_marker";}
+  geometryDraft=null;geometryPointPending=null;geometryImageValid=false;
+  area.innerHTML="";area.style.gridTemplateColumns="1fr";
+  const pane=document.createElement("div");pane.className="pane";
+  pane.innerHTML=`<span class="tag">${S.annotation.profile==="visible_contact" ? "exact review image · cyan CAD reference · green visible region" : "exact review image · marker point"}</span>`;
+  const canvas=document.createElement("canvas");canvas.className="geometrycanvas";pane.appendChild(canvas);area.appendChild(pane);geometryCanvas=canvas;
+  geometryImage=new Image();geometryImage.onload=()=>{
+    canvas.width=Math.max(1,Math.floor(pane.clientWidth));canvas.height=Math.max(1,Math.floor(pane.clientHeight));
+    const size=geometrySize(it);geometryImageValid=geometryImage.naturalWidth===size.width && geometryImage.naturalHeight===size.height;
+    const k=Math.min(canvas.width/geometryImage.naturalWidth,canvas.height/geometryImage.naturalHeight);
+    geometryView={x:(canvas.width-geometryImage.naturalWidth*k)/2,y:(canvas.height-geometryImage.naturalHeight*k)/2,k};
+    drawGeometry();renderGeometryControls();
+  };
+  if (!media){pane.textContent="geometry-form image media is missing";} else geometryImage.src=media.url;
+  attachGeometryInteraction(canvas);
+  const md=Object.entries(it.metadata||{}).map(([k,v])=>`<div><b>${k}</b>: ${v===null?"":String(v)}</div>`).join("");
+  $("meta").innerHTML=`<div><b>subject</b>: ${it.subject_id}</div>${md}`;
+  $("statusline").textContent=`item ${idx+1}/${S.items.length} · ${it.label||"unlabeled"} · revision ${it.revision||0}`;
+  renderGeometryControls();updateHeader();
+}
+
+function drawGeometryPath(ctx,polygon){
+  if (!polygon.length) return;
+  ctx.beginPath();ctx.moveTo(polygon[0][0]*geometryView.k+geometryView.x,polygon[0][1]*geometryView.k+geometryView.y);
+  for (const point of polygon.slice(1)) ctx.lineTo(point[0]*geometryView.k+geometryView.x,point[1]*geometryView.k+geometryView.y);
+  ctx.closePath();
+}
+
+function drawGeometry(){
+  if (!geometryCanvas || !geometryImage || !geometryView) return;
+  const ctx=geometryCanvas.getContext("2d");ctx.clearRect(0,0,geometryCanvas.width,geometryCanvas.height);
+  ctx.drawImage(geometryImage,geometryView.x,geometryView.y,geometryImage.naturalWidth*geometryView.k,geometryImage.naturalHeight*geometryView.k);
+  for (const field of (geometryReferenceVisible ? S.annotation.reference_polygon_fields : []))
+    for (const polygon of asPolygonSet(item().geometry[field])){drawGeometryPath(ctx,polygon);ctx.strokeStyle="#20e6ff";if(S.annotation.profile==="paired_point_marker" && S.annotation.reference_polygon_fields.indexOf(field)===1)ctx.strokeStyle="#ffa940";ctx.lineWidth=2;ctx.stroke();}
+  for (const polygon of geometryPolygons()){
+    drawGeometryPath(ctx,polygon);ctx.fillStyle="rgba(65,196,106,.28)";ctx.fill();ctx.strokeStyle="#41c46a";ctx.lineWidth=2;ctx.stroke();
+    for (const point of polygon){
+      ctx.beginPath();ctx.arc(point[0]*geometryView.k+geometryView.x,point[1]*geometryView.k+geometryView.y,5,0,Math.PI*2);
+      ctx.fillStyle="#d7ffe1";ctx.fill();ctx.strokeStyle="#187d36";ctx.stroke();
+    }
+  }
+  if (geometryDraft && geometryDraft.length){
+    ctx.beginPath();ctx.moveTo(geometryDraft[0][0]*geometryView.k+geometryView.x,geometryDraft[0][1]*geometryView.k+geometryView.y);
+    for (const point of geometryDraft.slice(1)) ctx.lineTo(point[0]*geometryView.k+geometryView.x,point[1]*geometryView.k+geometryView.y);
+    ctx.strokeStyle="#8df0aa";ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([]);
+  }
+  S.annotation.points.forEach((annotationPoint,index)=>{
+    const point=geometryPayload.geometry[annotationPoint.key];if (!point) return;
+    const x=point[0]*geometryView.k+geometryView.x,y=point[1]*geometryView.k+geometryView.y;
+    ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle=index===0?"#ffd84d":"#ff70cf";ctx.fill();ctx.strokeStyle="#111";ctx.stroke();
+    ctx.fillStyle="#fff";ctx.font="bold 11px system-ui";ctx.fillText(annotationPoint.title,x+8,y-8);
+  });
+}
+
+function geometryImagePoint(event){
+  if (!geometryView || !geometryImageValid) return null;
+  const rect=geometryCanvas.getBoundingClientRect(),x=(event.clientX-rect.left-geometryView.x)/geometryView.k,y=(event.clientY-rect.top-geometryView.y)/geometryView.k;
+  const size=geometrySize(item());if (x<0||y<0||x>size.width||y>size.height) return null;
+  return [Math.round(x*1000)/1000,Math.round(y*1000)/1000];
+}
+
+function geometryVertexAt(event){
+  if (S.annotation.profile!=="visible_contact" || geometryDraft || geometryPointPending) return null;
+  const point=geometryImagePoint(event);if(!point)return null;
+  const radius=10/geometryView.k;
+  for (let regionIndex=geometryPolygons().length-1;regionIndex>=0;regionIndex--)
+    for (let vertexIndex=geometryPolygons()[regionIndex].length-1;vertexIndex>=0;vertexIndex--){
+      const vertex=geometryPolygons()[regionIndex][vertexIndex];
+      if(Math.hypot(vertex[0]-point[0],vertex[1]-point[1])<=radius)
+        return {regionIndex,vertexIndex};
+    }
+  return null;
+}
+
+function attachGeometryInteraction(canvas){
+  canvas.addEventListener("wheel",event=>{event.preventDefault();if(!geometryView)return;const rect=canvas.getBoundingClientRect(),mx=event.clientX-rect.left,my=event.clientY-rect.top;
+    const next=Math.min(30,Math.max(.03,geometryView.k*Math.exp(-event.deltaY*.0015))),factor=next/geometryView.k;geometryView.x=mx-(mx-geometryView.x)*factor;geometryView.y=my-(my-geometryView.y)*factor;geometryView.k=next;drawGeometry();},{passive:false});
+  canvas.addEventListener("pointerdown",event=>{if(event.button!==0||!geometryView)return;
+    const vertex=geometryVertexAt(event);
+    if(vertex){
+      canvas.setPointerCapture(event.pointerId);
+      const polygon=geometryPolygons()[vertex.regionIndex],original=[...polygon[vertex.vertexIndex]];
+      geometryDraggedVertex={...vertex,moved:false};
+      const move=ev=>{const point=geometryImagePoint(ev);if(!point)return;polygon[vertex.vertexIndex]=point;geometryDraggedVertex.moved=true;drawGeometry();};
+      const cleanup=()=>{canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",up);canvas.removeEventListener("pointercancel",cancel);};
+      const up=()=>{cleanup();const moved=geometryDraggedVertex&&geometryDraggedVertex.moved,valid=!moved||(geometryPolygonValid(polygon)&&geometryVisiblePointsInsidePolygons());geometryDraggedVertex=null;
+        if(!valid){polygon[vertex.vertexIndex]=original;toast("vertex move would invalidate the polygon or a visible point");}
+        renderGeometryControls();drawGeometry();if(moved&&valid)saveGeometry(false,false);};
+      const cancel=()=>{cleanup();polygon[vertex.vertexIndex]=original;geometryDraggedVertex=null;drawGeometry();};
+      canvas.addEventListener("pointermove",move);canvas.addEventListener("pointerup",up);canvas.addEventListener("pointercancel",cancel);return;
+    }
+    canvas.setPointerCapture(event.pointerId);const start={x:event.clientX,y:event.clientY,vx:geometryView.x,vy:geometryView.y,moved:false};
+    const move=ev=>{const dx=ev.clientX-start.x,dy=ev.clientY-start.y;if(Math.hypot(dx,dy)>3)start.moved=true;if(start.moved){geometryView.x=start.vx+dx;geometryView.y=start.vy+dy;drawGeometry();}};
+    const up=ev=>{canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",up);if(start.moved)return;const point=geometryImagePoint(ev);if(!point)return;
+      if(geometryPointPending){geometryPayload.geometry[geometryPointPending]=point;geometryPointPending=null;renderGeometryControls();drawGeometry();saveGeometry(false,false);}
+      else if(geometryDraft){geometryDraft.push(point);renderGeometryControls();drawGeometry();}
+    };canvas.addEventListener("pointermove",move);canvas.addEventListener("pointerup",up);
+  });
+}
+
+function closeGeometryPolygon(){
+  if (!geometryDraft || !geometryPolygonValid(geometryDraft)){toast("polygon needs three distinct vertices and positive area");return;}
+  geometryPolygons().push(geometryDraft);geometryDraft=null;renderGeometryControls();drawGeometry();saveGeometry(false,false);
+}
+
+function undoGeometry(){
+  if (geometryDraft){geometryDraft.pop();renderGeometryControls();drawGeometry();return;}
+  if (geometryPolygons().length){geometryPolygons().pop();renderGeometryControls();drawGeometry();saveGeometry(false,false);return;}
+  toast("nothing to undo");
+}
+
+function clearGeometry(){
+  const hadGeometry=geometryDraft || geometryPointPending || geometryPolygons().length || S.annotation.points.some(point=>geometryPayload.geometry[point.key]!==null);
+  if (!hadGeometry){toast("geometry already clear");return;}
+  if (S.annotation.editable_polygon_set_key)
+    geometryPayload.geometry[S.annotation.editable_polygon_set_key]=[];
+  geometryDraft=null;geometryPointPending=null;
+  for (const point of S.annotation.points) geometryPayload.geometry[point.key]=null;
+  renderGeometryControls();drawGeometry();saveGeometry(false,false);
+}
+
+async function saveGeometry(complete,advance){
+  if (saving){geometryQueuedSave={complete:Boolean(complete||geometryQueuedSave?.complete),advance:Boolean(advance||geometryQueuedSave?.advance)};toast("save queued…");return false;}
+  if (complete && !geometryReady()){toast("geometry is not complete or valid");return false;}
+  saving=true;const it=item(),label=complete?"complete":"in_progress",body={subject_id:it.subject_id,label,comment:JSON.stringify(geometryPayload)};
+  try {const resp=await fetch("/api/decision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(!resp.ok){toast("save failed: "+(await resp.json()).error);return false;}const saved=await resp.json();it.revision=saved.revision;it.label=label;it.comment=body.comment;
+    updateHeader();$("statusline").textContent=`item ${idx+1}/${S.items.length} · ${label} · revision ${saved.revision}`;toast(complete?"geometry complete":"geometry saved");
+    if(advance && geometryQueuedSave){geometryQueuedSave={complete:true,advance:true};}
+    else if(advance){const next=S.items.findIndex((entry,position)=>position>idx&&!resolved(entry)),wrap=next>=0?next:S.items.findIndex(entry=>!resolved(entry));
+      if(wrap>=0){idx=wrap;geometrySubject=null;render();prefetch();}else{render();toast("all geometry complete ✔");}}
+    return true;
+  } finally {saving=false;if(geometryQueuedSave){const queued=geometryQueuedSave;geometryQueuedSave=null;const complete=queued.complete&&geometryReady();saveGeometry(complete,complete&&queued.advance);}}
+}
+
+function blankPointPayload(){
+  return {
+    schema_version:"point-correspondence/v1",
+    cad_coordinate_frame:"registration_render_pixels/v1",
+    photo_coordinate_frame:"matcher_cv2_imread_unchanged_png/v1",
+    points:[]
+  };
+}
+
+function loadPointPayload(it){
+  if (!it.comment) return blankPointPayload();
+  try {
+    const parsed = JSON.parse(it.comment);
+    if (parsed.schema_version === "point-correspondence/v1" && Array.isArray(parsed.points))
+      return parsed;
+  } catch (_) {}
+  return blankPointPayload();
+}
+
+function renderPointControls(){
+  const box = $("labels");
+  box.innerHTML = `<div class="pointinstructions"><strong>1.</strong> Click a precise flat-board landmark in the CAD render.<br><strong>2.</strong> Click the same landmark in the photograph.<br><strong>3.</strong> Add 6–8 well-spread pairs. Drag to pan; wheel to zoom. The predicted homography is hidden.</div>
+    <div id="pointstats" class="pointstats">0 point pairs</div>
+    <button id="pointundo" class="pointbtn">Undo last point <kbd>z</kbd></button>
+    <button id="pointcomplete" class="pointbtn primary">Complete relation <kbd>c</kbd></button>
+    <button id="pointunusable" class="pointbtn danger">Cannot annotate reliably <kbd>x</kbd></button>`;
+  $("pointundo").onclick = undoPoint;
+  $("pointcomplete").onclick = completePointRelation;
+  $("pointunusable").onclick = markPointUnusable;
+  $("keyhint").textContent = "click CAD → photo · z undo · c complete · x unusable · j/k navigate · 0 reset";
+  $("commentrow").style.display = "none";
+  $("commentrow").previousElementSibling.style.display = "none";
+}
+
+function renderPointCorrespondence(){
+  const it = item(), area = $("mediaarea");
+  pointPayload = loadPointPayload(it);
+  pointPending = null;
+  pointImages = {}; pointViews = {}; pointCanvases = {};
+  area.innerHTML = "";
+  area.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+  const media = [it.media.find(m => m.key === "cad"), it.media.find(m => m.key === "photo")];
+  if (media.some(m => !m)){
+    area.textContent = "point-correspondence mode requires cad and photo media";
+    return;
+  }
+  for (const m of media){
+    const pane = document.createElement("div");
+    pane.className = "pane";
+    pane.innerHTML = `<span class="tag">${m.key === "cad" ? "CAD render — click first" : "raw photo — click second"}</span>`;
+    const canvas = document.createElement("canvas");
+    canvas.className = "pointcanvas";
+    pane.appendChild(canvas); area.appendChild(pane);
+    pointCanvases[m.key] = canvas;
+    const image = new Image();
+    image.onload = () => {
+      pointImages[m.key] = image;
+      resizePointCanvas(m.key, pane);
+      const k = Math.min(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+      pointViews[m.key] = {x:(canvas.width-image.naturalWidth*k)/2, y:(canvas.height-image.naturalHeight*k)/2, k};
+      drawPointPane(m.key);
+      updatePointStats();
+    };
+    image.src = m.url;
+    attachPointInteraction(m.key, pane, canvas);
+  }
+  const md = Object.entries(it.metadata || {}).map(([k,v]) =>
+    `<div><b>${k}</b>: ${v === null ? "" : String(v)}</div>`).join("");
+  $("meta").innerHTML = `<div><b>subject</b>: ${it.subject_id}</div>${md}`;
+  $("statusline").textContent = `item ${idx+1}/${S.items.length} · ${it.label || "unlabeled"} · revision ${it.revision || 0}`;
+  updatePointStats(); updateHeader();
+}
+
+function resizePointCanvas(key, pane){
+  const canvas = pointCanvases[key];
+  canvas.width = Math.max(1, Math.floor(pane.clientWidth));
+  canvas.height = Math.max(1, Math.floor(pane.clientHeight));
+}
+
+function markerColor(index){ return `hsl(${(index*137.508)%360} 82% 62%)`; }
+
+function drawPointPane(key){
+  const canvas=pointCanvases[key], image=pointImages[key], v=pointViews[key];
+  if (!canvas || !image || !v) return;
+  const ctx=canvas.getContext("2d");
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(image,v.x,v.y,image.naturalWidth*v.k,image.naturalHeight*v.k);
+  pointPayload.points.forEach((point,index) => {
+    const x=(key === "cad" ? point.cad_x : point.photo_x)*v.k+v.x;
+    const y=(key === "cad" ? point.cad_y : point.photo_y)*v.k+v.y;
+    ctx.beginPath(); ctx.arc(x,y,6,0,Math.PI*2); ctx.fillStyle=markerColor(index); ctx.fill();
+    ctx.lineWidth=2; ctx.strokeStyle="#111"; ctx.stroke();
+    ctx.fillStyle="#fff"; ctx.font="bold 11px system-ui"; ctx.fillText(String(index+1),x+8,y-8);
+  });
+  if (key === "cad" && pointPending){
+    const x=pointPending.cad_x*v.k+v.x, y=pointPending.cad_y*v.k+v.y;
+    ctx.beginPath(); ctx.arc(x,y,8,0,Math.PI*2); ctx.strokeStyle="#ffd84d"; ctx.lineWidth=3; ctx.stroke();
+  }
+}
+
+function drawAllPointPanes(){ drawPointPane("cad"); drawPointPane("photo"); }
+
+function pointCoverage(){
+  const image=pointImages.cad, points=pointPayload ? pointPayload.points : [];
+  if (!image || points.length < 2) return 0;
+  const xs=points.map(p=>p.cad_x), ys=points.map(p=>p.cad_y);
+  return (Math.max(...xs)-Math.min(...xs))*(Math.max(...ys)-Math.min(...ys)) /
+    (image.naturalWidth*image.naturalHeight);
+}
+
+function updatePointStats(){
+  const stats=$("pointstats");
+  if (!stats || !pointPayload) return;
+  const n=pointPayload.points.length, coverage=100*pointCoverage();
+  stats.textContent = `${n} point pair${n===1?"":"s"} · CAD span ${coverage.toFixed(1)}%` +
+    (pointPending ? " · CAD point pending: click photo" : "");
+  const complete=$("pointcomplete");
+  if (complete) complete.disabled = n < 4;
+}
+
+function attachPointInteraction(key, pane, canvas){
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    const v=pointViews[key]; if (!v) return;
+    const rect=canvas.getBoundingClientRect(), mx=e.clientX-rect.left, my=e.clientY-rect.top;
+    const factor=Math.exp(-e.deltaY*0.0015), next=Math.min(30,Math.max(0.03,v.k*factor));
+    const applied=next/v.k;
+    v.x=mx-(mx-v.x)*applied; v.y=my-(my-v.y)*applied; v.k=next; drawPointPane(key);
+  }, {passive:false});
+  canvas.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    const v=pointViews[key]; if (!v) return;
+    const start={x:e.clientX,y:e.clientY,vx:v.x,vy:v.y,moved:false};
+    const move=ev => {
+      const dx=ev.clientX-start.x,dy=ev.clientY-start.y;
+      if (Math.hypot(dx,dy)>3) start.moved=true;
+      if (start.moved){v.x=start.vx+dx;v.y=start.vy+dy;drawPointPane(key);}
+    };
+    const finish=ev => {
+      canvas.removeEventListener("pointermove",move); canvas.removeEventListener("pointerup",finish);
+      if (!start.moved) handlePointClick(key,ev,canvas);
+    };
+    canvas.addEventListener("pointermove",move); canvas.addEventListener("pointerup",finish);
+  });
+}
+
+function imagePoint(key,event,canvas){
+  const rect=canvas.getBoundingClientRect(),v=pointViews[key],image=pointImages[key];
+  const x=(event.clientX-rect.left-v.x)/v.k, y=(event.clientY-rect.top-v.y)/v.k;
+  if (!image || x<0 || y<0 || x>=image.naturalWidth || y>=image.naturalHeight) return null;
+  return {x:Math.round(x*1000)/1000,y:Math.round(y*1000)/1000};
+}
+
+function handlePointClick(key,event,canvas){
+  const point=imagePoint(key,event,canvas); if (!point) return;
+  if (key === "cad"){
+    pointPending={cad_x:point.x,cad_y:point.y}; drawAllPointPanes();updatePointStats();
+    toast("CAD point selected — click matching photo point"); return;
+  }
+  if (!pointPending){toast("select a CAD point first");return;}
+  const index=pointPayload.points.length+1;
+  pointPayload.points.push({landmark_id:`landmark_${String(index).padStart(3,"0")}`,
+    cad_x:pointPending.cad_x,cad_y:pointPending.cad_y,photo_x:point.x,photo_y:point.y,
+    landmark_type:"precise_flat_board_feature"});
+  pointPending=null; drawAllPointPanes();updatePointStats(); savePointPayload("in_progress",false);
+}
+
+async function savePointPayload(label,advance){
+  if (saving){pointQueuedSave={label,advance};toast("save queued…");return false;}
+  saving=true;
+  const it=item(), body={subject_id:it.subject_id,label,comment:JSON.stringify(pointPayload)};
+  try{
+    const resp=await fetch("/api/decision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if (!resp.ok){toast("save failed: "+(await resp.json()).error);return false;}
+    const saved=await resp.json();it.revision=saved.revision;it.label=label;it.comment=body.comment;
+    updateHeader();$("statusline").textContent=`item ${idx+1}/${S.items.length} · ${label} · revision ${saved.revision}`;
+    toast(label === "in_progress" ? `${pointPayload.points.length} points saved` : label);
+    if (advance){
+      const next=S.items.findIndex((x,i)=>i>idx&&!resolved(x));
+      const wrap=next>=0?next:S.items.findIndex(x=>!resolved(x));
+      if (wrap>=0){idx=wrap;render();prefetch();} else {render();toast("all relations complete ✔");}
+    }
+    return true;
+  } finally {
+    saving=false;
+    if (pointQueuedSave){
+      const queued=pointQueuedSave;pointQueuedSave=null;
+      setTimeout(()=>savePointPayload(queued.label,queued.advance),0);
+    }
+  }
+}
+
+function undoPoint(){
+  if (pointPending){pointPending=null;drawAllPointPanes();updatePointStats();toast("pending CAD point cancelled");return;}
+  if (!pointPayload || !pointPayload.points.length){toast("no points to undo");return;}
+  pointPayload.points.pop();drawAllPointPanes();updatePointStats();savePointPayload("in_progress",false);
+}
+
+function completePointRelation(){
+  const n=pointPayload.points.length;
+  if (n<4){toast("at least four point pairs are required");return;}
+  if (n<6 && !confirm(`Only ${n} pairs are present; six are recommended. Complete anyway?`)) return;
+  savePointPayload("complete",true);
+}
+
+function markPointUnusable(){
+  if (!confirm("Mark this relation as impossible to annotate reliably?")) return;
+  pointPayload.unusable_reason="insufficient_unambiguous_visible_landmarks";
+  savePointPayload("unusable",true);
+}
+
+function resetPointViews(){ renderPointCorrespondence(); }
+
+function handlePointKey(e){
+  const k=e.key;
+  if (k==="j"||k==="ArrowRight"){go(1);return;}
+  if (k==="k"||k==="ArrowLeft"){go(-1);return;}
+  if (k==="z"){undoPoint();return;}
+  if (k==="c"){completePointRelation();return;}
+  if (k==="x"){markPointUnusable();return;}
+  if (k==="0"){resetPointViews();return;}
+  if (k==="Escape"&&pointPending){pointPending=null;drawAllPointPanes();updatePointStats();toast("pending CAD point cancelled");}
+}
+
+function handleGeometryKey(event){
+  const key=event.key;
+  if (S.annotation.profile==="paired_point_marker"){
+    if (key==="1" || key==="2"){event.preventDefault();setGeometryField(S.annotation.points[Number(key)-1].status_field,"visible");return;}
+    if (key==="h"){geometryReferenceVisible=!geometryReferenceVisible;renderGeometryControls();drawGeometry();return;}
+    if (key==="Enter"){event.preventDefault();saveGeometry(true,true);return;}
+  }
+  if (key==="j"||key==="ArrowRight"){go(1);return;}
+  if (key==="k"||key==="ArrowLeft"){go(-1);return;}
+  if (key==="0"){renderGeometryForm();return;}
+  if (key==="Escape"){
+    geometryDraft=null;geometryPointPending=null;renderGeometryControls();drawGeometry();
+  }
+}
+
+function updateHeader(){
+  const total = S.items.length, labeled = S.items.filter(resolved).length;
+  $("progressfill").style.width = (100*labeled/total) + "%";
+  $("counts").textContent = `${labeled}/${total}`;
+}
+
+function fit(pane, img){
+  const pw = pane.clientWidth, ph = pane.clientHeight;
+  const iw = img.naturalWidth || 1, ih = img.naturalHeight || 1;
+  const k = Math.min(pw/iw, ph/ih);
+  view = {x:(pw - iw*k)/2, y:(ph - ih*k)/2, k};
+  applyView();
+}
+
+function applyView(){
+  for (const img of document.querySelectorAll(".pane img"))
+    img.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`;
+}
+
+function attachPanZoom(pane, img){
+  pane.addEventListener("wheel", e => {
+    e.preventDefault();
+    const rect = pane.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const factor = Math.exp(-e.deltaY * 0.0015);
+    view.x = mx - (mx - view.x) * factor;
+    view.y = my - (my - view.y) * factor;
+    view.k *= factor;
+    applyView();
+  }, {passive:false});
+  pane.addEventListener("pointerdown", e => {
+    pane.setPointerCapture(e.pointerId);
+    const start = {x:e.clientX, y:e.clientY, vx:view.x, vy:view.y};
+    const move = ev => { view.x = start.vx + ev.clientX - start.x; view.y = start.vy + ev.clientY - start.y; applyView(); };
+    const up = () => { pane.removeEventListener("pointermove", move); pane.removeEventListener("pointerup", up); };
+    pane.addEventListener("pointermove", move);
+    pane.addEventListener("pointerup", up);
+  });
+}
+
+function prefetch(){
+  for (let d = 1; d <= 3; d++){
+    const it = S.items[idx + d];
+    if (it) for (const m of it.media){ const i = new Image(); i.src = m.url; }
+  }
+}
+
+async function decide(label){
+  if (saving){ toast("saving…"); return; }
+  saving = true;
+  const it = item();
+  const body = {subject_id: it.subject_id, label};
+  const comment = $("comment").value.trim();
+  if (comment) body.comment = comment;
+  try {
+    const resp = await fetch("/api/decision", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+    if (!resp.ok){ toast("save failed: " + (await resp.json()).error); return; }
+    const saved = await resp.json();
+    it.revision = saved.revision;
+    if (label === S.undo_label){ it.label = null; it.comment = null; toast("undone"); render(); return; }
+    it.label = label; it.comment = body.comment || null;
+    toast(label);
+    const next = S.items.findIndex((x,i) => i > idx && !x.label);
+    const wrap = next >= 0 ? next : S.items.findIndex(x => !x.label);
+    if (wrap >= 0){ idx = wrap; flip = 0; render(); prefetch(); }
+    else if (saved.progress && saved.progress.unresolved > 0){
+      await load();
+      toast("resynced to unresolved item");
+    }
+    else { render(); toast("all items labeled ✔"); }
+  }
+  finally { saving = false; }
+}
+
+function go(delta){
+  if ((structuredMode() && saving) || (geometryMode() && saving)){ toast("wait for save"); return; }
+  idx = Math.min(Math.max(idx + delta, 0), S.items.length - 1);
+  flip = 0; render(); prefetch();
+}
+
+document.addEventListener("keydown", e => {
+  if (e.target && e.target.tagName === "TEXTAREA"){
+    if (e.key === "Escape") e.target.blur();
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if (k === "?"){ $("help").classList.toggle("open"); return; }
+  if ($("help").classList.contains("open")){ $("help").classList.remove("open"); return; }
+  if (pointMode()){ handlePointKey(e); return; }
+  if (geometryMode()){ handleGeometryKey(e); return; }
+  if (structuredMode() && k !== "j" && k !== "k" && k !== "ArrowRight" && k !== "ArrowLeft" && k !== "S"){
+    handleStructuredKey(e); return;
+  }
+  if (k === "j" || k === "ArrowRight"){ go(1); return; }
+  if (k === "k" || k === "ArrowLeft"){ go(-1); return; }
+  if (k === "S"){ go(1); toast("skipped"); return; }
+  if (structuredMode()) return;
+  if (k === "u"){ if (item().label) decide(S.undo_label); else toast("nothing to undo"); return; }
+  if (k === "c"){ e.preventDefault(); $("comment").focus(); return; }
+  if (k === "f"){
+    if (item().media.length > 1){
+      if (paneCount() === 1) flip = (flip + 1) % item().media.length;
+      else flipMode = true;
+      render();
+    }
+    return;
+  }
+  if (k === "v"){ flipMode = false; render(); return; }
+  if (k === "0"){ render(); return; }
+  if (/^[1-9]$/.test(k)){
+    const n = Number(k) - 1;
+    if (n < item().media.length){ flipMode = true; flip = n; render(); }
+    return;
+  }
+  const label = S.labels.find(l => l.hotkey === k);
+  if (label) decide(label.value);
+});
+
+load();
+</script>
+</body>
+</html>

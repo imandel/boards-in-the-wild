@@ -5,7 +5,7 @@ All inputs are SHA-256-bound in a config JSON; each subcommand writes one fresh
 
     python -m ecad_paper_figures.camera_ready_tables sources \
         --config configs/camera_ready_tables_v2.json \
-        --output $ECAD_RUNS/paper-cr-sources-v1
+        --output /data/ecad-corpus-runs/paper-cr-sources-v1
     python -m ecad_paper_figures.camera_ready_tables representativeness ... paper-cr-representativeness-v1
     python -m ecad_paper_figures.camera_ready_tables area-outliers ... paper-cr-area-outliers-v1
 
@@ -275,6 +275,135 @@ def build_representativeness(inputs: dict[str, dict[str, str]]) -> dict[str, Any
     }
 
 
+V3_UNMAPPED_ORDER = [
+    "mapped", "accepted_nonprimary_only", "cad_alias_of_mapped", "rejected_region_check",
+    "lost_region_conflict", "suppressed_opposite_side", "attempted_no_registration",
+    "no_candidate_photo", "no_render",
+]
+V3_REASON_STATE = {
+    "rejected_region_not_physical": "rejected_region_check",
+    "rejected_region_not_physical_strict_arm": "rejected_region_check",
+    "rejected_region_not_populated": "rejected_region_check",
+    "rejected_region_not_populated_strict_arm": "rejected_region_check",
+    "cad_alias_of_rejected_region": "rejected_region_check",
+    "rejected_region_conflict_abstain": "lost_region_conflict",
+    "rejected_region_conflict_dominated": "lost_region_conflict",
+    "rejected_opposite_side_suppressed": "suppressed_opposite_side",
+    "alias_render_identical_cad": "cad_alias_of_mapped",
+}
+
+
+def build_representativeness_v3(inputs: dict[str, dict[str, str]]) -> dict[str, Any]:
+    """Representativeness for the v3 (exhaustive) set: every executable pair was attempted.
+
+    The mapped/unmapped comparison is the same as v2 with the v3-safe table. The unmapped
+    decomposition uses the v3 registration dispositions instead of the v2 early-exit stages;
+    each object gets the furthest state reached by any of its sides.
+    """
+    result = build_representativeness_common(inputs)
+    mapped = result.pop("_mapped")
+    design = result.pop("_design")
+    subjects = _table(inputs, "subject_outcomes", ["normalized_subject_id", "normalized_object_id", "window_status"])
+    plan = {p["normalized_subject_id"]: p for p in _table(inputs, "candidate_plan_subjects", ["normalized_subject_id", "candidate_count"])}
+    full = {m["normalized_object_id"] for m in _table(inputs, "accepted_mappings_full", ["normalized_object_id", "in_v3_full"]) if m["in_v3_full"]}
+    reg_state: dict[str, set[str]] = defaultdict(set)
+    reg_subjects: set[str] = set()
+    for r in _table(inputs, "registration_dispositions", ["normalized_object_id", "normalized_subject_id", "disposition_reason"]):
+        reg_subjects.add(r["normalized_subject_id"])
+        if r["disposition_reason"] in V3_REASON_STATE:
+            reg_state[r["normalized_object_id"]].add(V3_REASON_STATE[r["disposition_reason"]])
+    by_object: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for s in subjects:
+        by_object[s["normalized_object_id"]].append(s)
+    outcome = {}
+    for obj in {r["normalized_object_id"] for r in design}:
+        if obj in mapped:
+            outcome[obj] = "mapped"
+            continue
+        states = set(reg_state.get(obj, set()))
+        if obj in full:
+            states.add("accepted_nonprimary_only")
+        for s in by_object[obj]:
+            if s["window_status"] == "render_unavailable":
+                states.add("no_render")
+            elif int(plan[s["normalized_subject_id"]]["candidate_count"] or 0) == 0:
+                states.add("no_candidate_photo")
+            elif s["normalized_subject_id"] not in reg_subjects:
+                states.add("attempted_no_registration")
+        outcome[obj] = min(states, key=V3_UNMAPPED_ORDER.index)
+    decomposition = Counter(outcome.values())
+    if len(outcome) != len(design):
+        raise ValueError("outcome coverage does not match design metrics")
+    result["unmapped_decomposition"] = {k: decomposition.get(k, 0) for k in V3_UNMAPPED_ORDER}
+    result["unmapped_model"] = "v3-exhaustive"
+    return result
+
+
+def build_representativeness_common(inputs: dict[str, dict[str, str]]) -> dict[str, Any]:
+    design = _table(inputs, "design_metrics")
+    mappings = _table(inputs, "accepted_mappings", ["normalized_object_id", "source_group", "source_record_ids", "logical_root_id", "relative_path"])
+    mapped = {m["normalized_object_id"] for m in mappings}
+    rows = [dict(r, mapped=r["normalized_object_id"] in mapped) for r in design]
+    comparison = {}
+    for key in ("source_format", "source_group", "copper_layer_category", "component_category", "area_category"):
+        comparison[key] = {
+            "mapped": _category_shares([r for r in rows if r["mapped"]], key),
+            "unmapped": _category_shares([r for r in rows if not r["mapped"]], key),
+        }
+
+    def med(values: list[float]) -> float | None:
+        clean = [v for v in values if v is not None]
+        return statistics.median(clean) if clean else None
+
+    medians = {}
+    for key in ("footprint_count", "pad_count", "area_mm2", "copper_layer_count"):
+        medians[key] = {
+            "mapped": med([r[key] for r in rows if r["mapped"]]),
+            "unmapped": med([r[key] for r in rows if not r["mapped"]]),
+        }
+    composition = Counter(GROUP_COMPOSITION[m["source_group"]] for m in mappings)
+    other_owner = Counter(
+        m["relative_path"].split("/")[0]
+        for m in mappings
+        if m["source_group"] == "OSHWA registry — other" and m["logical_root_id"] == "legacy_oshwa"
+    )
+    return {
+        "objects": len(design),
+        "mapped_objects": sum(r["mapped"] for r in rows),
+        "comparison": comparison,
+        "medians": medians,
+        "mapping_composition_by_coverage_group": dict(composition),
+        "other_github_photo_owner_top": other_owner.most_common(15),
+        "other_github_mappings": sum(other_owner.values()),
+        "mappings": len(mappings),
+        "_mapped": mapped,
+        "_design": design,
+    }
+
+
+def representativeness_v3_macros(result: dict[str, Any]) -> dict[str, str]:
+    """Shares as in v2; the unmapped decomposition uses the v3 states."""
+    v2_shape = dict(result, unmapped_decomposition={
+        "excluded_at_stage7": 0, "registered_fallback_only": 0, "attempted_no_consensus": 0,
+        "only_deferred_photos": 0, "no_candidate_photo": 0, "no_render": 0,
+    })
+    macros = {k: v for k, v in representativeness_macros(v2_shape).items() if not k.startswith("nUnmapped")}
+    names = {
+        "accepted_nonprimary_only": "nUnmappedNonPrimaryOnly",
+        "cad_alias_of_mapped": "nUnmappedCadAlias",
+        "rejected_region_check": "nUnmappedRegionCheck",
+        "lost_region_conflict": "nUnmappedRegionConflict",
+        "suppressed_opposite_side": "nUnmappedSuppressed",
+        "attempted_no_registration": "nUnmappedNoRegistration",
+        "no_candidate_photo": "nUnmappedNoCandidate",
+        "no_render": "nUnmappedNoRender",
+    }
+    for key, name in names.items():
+        macros[name] = f"{result['unmapped_decomposition'][key]:,}"
+    macros["nUnmappedObjects"] = f"{result['objects'] - result['mapped_objects']:,}"
+    return macros
+
+
 def _share(counts: dict[str, int], keys: list[str]) -> float:
     total = sum(counts.values())
     return 100 * sum(counts.get(k, 0) for k in keys) / total
@@ -439,7 +568,7 @@ def build_area_audit(inputs: dict[str, dict[str, str]], meta_dirs: list[str], fa
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("command", choices=["sources", "representativeness", "area-outliers", "area-audit"])
+    parser.add_argument("command", choices=["sources", "representativeness", "representativeness-v3", "area-outliers", "area-audit"])
     parser.add_argument("--meta-dir", action="append", default=[])
     parser.add_argument("--factor", type=float, default=4.0)
     parser.add_argument("--broken-mm2", type=float, default=10.0)
@@ -453,6 +582,7 @@ def main(argv: list[str] | None = None) -> int:
     needed = {
         "sources": ["sources", "source_records", "source_record_relations", "objects", "accepted_mappings"],
         "representativeness": ["design_metrics", "accepted_mappings", "subject_outcomes", "candidate_plan_subjects", "stage7_candidates"],
+        "representativeness-v3": ["design_metrics", "accepted_mappings", "accepted_mappings_full", "subject_outcomes", "candidate_plan_subjects", "registration_dispositions"],
         "area-outliers": ["design_metrics", "objects", "accepted_mappings", "sources", "source_records", "source_record_relations"],
         "area-audit": ["design_metrics", "render_bank_renders"],
     }[args.command]
@@ -482,6 +612,11 @@ def main(argv: list[str] | None = None) -> int:
             write_json(tmp / "representativeness.json", result)
             write_macros(tmp / "numbers_representativeness.tex", representativeness_macros(result),
                          f"Generated by {VERSION}/representativeness; shares are % of objects.")
+        elif args.command == "representativeness-v3":
+            result = build_representativeness_v3(inputs)
+            write_json(tmp / "representativeness.json", result)
+            write_macros(tmp / "numbers_representativeness.tex", representativeness_v3_macros(result),
+                         f"Generated by {VERSION}/representativeness-v3; shares are % of objects.")
         elif args.command == "area-audit":
             result = build_area_audit(inputs, args.meta_dir, args.factor, args.broken_mm2)
             import pyarrow as pa

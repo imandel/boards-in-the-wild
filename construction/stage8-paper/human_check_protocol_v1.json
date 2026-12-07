@@ -1,0 +1,39 @@
+{
+  "protocol_id": "stage8-paper-random-placement-check/v1",
+  "status": "frozen before sampling (2026-09-29)",
+  "question": "In the nominal design-intent COCO that ships, what fraction of component annotations are placed on the physical footprint of the named CAD component, and what fraction of those footprints are visibly populated?",
+  "frame": "every annotation of ONE nominal COCO export, named by its success.json SHA-256 at sampling time; no stratification, no exclusion",
+  "sample_size": 300,
+  "seed": "stage8-paper-random-placement-check-v1",
+  "rank_rule": "ascending sha256(seed + '\\0' + relation_id + ':' + component_id) over all annotations; the first 300 are the sample",
+  "annotation_key": "relation_id:component_id (stable across COCO rebuilds; integer ids are not)",
+  "crop_rule": {
+    "center": "annotation bbox center",
+    "side_px": "max(4 * max(bbox_w, bbox_h), 160), clipped to the photo",
+    "display_min_side_px": 512,
+    "upscale": "integer nearest-neighbour factor so the shorter crop side is >= 512 px, at most 8x",
+    "photo_decode": "cv2.imdecode IMREAD_COLOR (matcher frame, EXIF applied), exact photo verified by SHA-256"
+  },
+  "overlay_rule": "the annotation polygon as a 2 px cyan outline on an upscaled copy of the crop; the raw crop is shown beside it; the reference designator is shown as metadata; no category, no other annotations",
+  "fields": {
+    "placement": [
+      "correct",
+      "wrong",
+      "unclear"
+    ],
+    "occupancy": [
+      "populated",
+      "not_populated",
+      "unclear"
+    ]
+  },
+  "definitions": {
+    "placement=correct": "the outline sits on the footprint of the named part (pads/body under it), allowing the amodal convention (body plus pad lands) and small misfit",
+    "placement=wrong": "the outline is on another part, empty board, or visibly offset from its footprint by more than about half the part size",
+    "occupancy=populated": "a component is mounted on that footprint",
+    "occupancy=not_populated": "the footprint is visibly empty"
+  },
+  "report": "placement correct/wrong/unclear and occupancy counts as n/N with Wilson 95% intervals over decided subjects; frame named by COCO SHA-256; unclear reported, never imputed",
+  "reviewer": "first author, single pass, blind to category and to other annotations",
+  "authority": "human decisions on these 300 subjects only; no training authority is granted to the COCO"
+}

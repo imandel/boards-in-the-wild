@@ -1,0 +1,82 @@
+{
+  "schema_version": "review-spec/v1",
+  "spec_id": "stage7-paper-evaluation-v1",
+  "task": {
+    "id": "stage7_paper_evaluation_v1",
+    "title": "Blinded Stage 7 populated-board correspondence evaluation",
+    "subject_type": "photo_region_cad_correspondence"
+  },
+  "subject": {"id_field": "review_id"},
+  "media": [
+    {
+      "key": "overview",
+      "uri_field": "overview_uri",
+      "kind": "image",
+      "role": "primary"
+    }
+  ],
+  "layout": {"mode": "single_image"},
+  "metadata": [],
+  "labels": [
+    {
+      "value": "correct_populated_board_instance",
+      "title": "Correct board/revision, side, registration, and populated physical instance",
+      "hotkey": "g"
+    },
+    {
+      "value": "correct_identity_bare_or_unpopulated",
+      "title": "Correct board identity/side/registration, but bare or unpopulated",
+      "hotkey": "b"
+    },
+    {
+      "value": "correct_identity_render_or_ecad_image",
+      "title": "Correct identity/registration, but the candidate media is a render or ECAD image",
+      "hotkey": "r"
+    },
+    {
+      "value": "correct_registration_population_unclear",
+      "title": "Correct identity/side/registration; population state remains unclear",
+      "hotkey": "p"
+    },
+    {
+      "value": "wrong_side",
+      "title": "Wrong board side",
+      "hotkey": "s"
+    },
+    {
+      "value": "wrong_board_or_revision",
+      "title": "Wrong board identity or revision",
+      "hotkey": "w"
+    },
+    {
+      "value": "bad_homography",
+      "title": "Board identity may be correct, but registration/homography is unusable",
+      "hotkey": "h"
+    },
+    {
+      "value": "no_visible_candidate_board",
+      "title": "No usable matching physical board instance is visible",
+      "hotkey": "n"
+    },
+    {
+      "value": "unclear",
+      "title": "Cannot determine reliably; requires adjudication",
+      "hotkey": "x"
+    }
+  ],
+  "decision": {
+    "revision_required": true,
+    "comment": {"enabled": true, "required": false},
+    "conflict": {"enabled": true}
+  },
+  "keyboard": {
+    "next": "j",
+    "previous": "k",
+    "save": "enter",
+    "comment": "c"
+  },
+  "ordering": {
+    "sort": [{"field": "review_order", "direction": "asc"}],
+    "filters": [{"id": "unresolved", "field": "review_status", "equals": "unresolved"}]
+  }
+}

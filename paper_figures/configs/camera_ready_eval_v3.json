@@ -1,0 +1,30 @@
+{
+  "name": "camera-ready-eval-v3",
+  "note": "match-expand-v3-evaluation-result-v1 (fresh blinded 600 from v3-full; 581 v3-safe)",
+  "inputs": {
+    "success": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-evaluation-result-v1/success.json",
+      "sha256": "5887b08c365dd55d428c42be15d916910e542a2e9883434849a803e3c365f62a"
+    },
+    "result": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-evaluation-result-v1/result.json",
+      "sha256": "dd9bd9fc4434d23f14ed726894a45cbd1bd81e337283cb27a517c387b60b6c98"
+    },
+    "raw_agreement": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-evaluation-result-v1/raw_agreement.json",
+      "sha256": "3676be28f4f84822333cc34deffaedc50128c7763b88dedfa5fd6d1f4b78fcd1"
+    },
+    "raw_labels": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-evaluation-result-v1/raw_labels_snapshot.parquet",
+      "sha256": "0674b4535bafcdecd8a2864668d39c3b7c14664078080cdb9ceb322e20495754"
+    },
+    "final_labels": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-evaluation-result-v1/final_labels.parquet",
+      "sha256": "9a6e0454dd8b78fd4f0a5c5f59b1b25bf0b4c5ce9086bf132ac89f41c2867492"
+    },
+    "adjudication_decisions": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-evaluation-result-v1/adjudication_decisions.jsonl",
+      "sha256": "cbcfdf73b2d90cfc3937bcdbe4641f62395addf26a335f38c1be75e790c4a5d2"
+    }
+  }
+}

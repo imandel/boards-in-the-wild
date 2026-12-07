@@ -1,0 +1,7 @@
+{
+  "name": "camera-ready-compute-v3",
+  "completion_run_main": "/data/ecad-corpus-runs/match-expand-v3-run-v1/main",
+  "frozen_pipeline_root": "/data/ecad-corpus-runs/match-expand-v3-frozen-inputs-v1/unified_match_pipeline_v1",
+  "v2_compute_summary": "/data/ecad-corpus-runs/paper-cr-compute-v1/summary.json",
+  "note": "Inputs are bound by input_manifest_sha256 (SHA-256 of every shard summary and feature record file) in the request."
+}

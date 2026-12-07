@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+#SBATCH --job-name=ecad-norm-plan
+#SBATCH --partition=default_partition
+#SBATCH --requeue
+#SBATCH --constraint=avx2
+#SBATCH --cpus-per-task=2
+#SBATCH --mem=16G
+#SBATCH --time=00:30:00
+
+set -euo pipefail
+: "${ECAD_WORKTREE:?}" "${PLAN_ROOT:?}" "${CATALOG_HW:?}" "${CATALOG_OSHWA:?}"
+: "${LEGACY_CAD:?}" "${LEGACY_FILES:?}" "${LEGACY_OUTCOMES:?}"
+SCRATCH="${SLURM_TMPDIR:-/tmp}/ecad-plan-${SLURM_JOB_ID}"
+mkdir -p "$SCRATCH/home" "$SCRATCH/tmp" "$SCRATCH/xdg"
+export HOME="$SCRATCH/home" TMPDIR="$SCRATCH/tmp" XDG_CACHE_HOME="$SCRATCH/xdg"
+cd "$ECAD_WORKTREE"
+uv run python -m ecad_corpus.normalize.production plan \
+  --catalog-records "$CATALOG_HW" --catalog-records "$CATALOG_OSHWA" \
+  --legacy-cad-files "$LEGACY_CAD" --legacy-files "$LEGACY_FILES" \
+  --legacy-outcomes "$LEGACY_OUTCOMES" --output-root "$PLAN_ROOT"

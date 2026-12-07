@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KiStone — PCB photo registration</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111214'/%3E%3Cpath d='M8 8h16v16H8zM12 4v4m8-4v4M12 24v4m8-4v4M4 12h4m-4 8h4m16-8h4m-4 8h4' fill='none' stroke='%23d3a348' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preload" href="./fonts/material-symbols-outlined.ttf" as="font" type="font/ttf" crossorigin>
+  <style>
+    @font-face {
+      font-family: "Material Symbols Outlined";
+      src: url("./fonts/material-symbols-outlined.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 400;
+      font-display: block;
+    }
+    :root {
+      color-scheme: dark;
+      --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", Consolas, monospace;
+      --bg: #111214;
+      --surface: #181a1c;
+      --surface-2: #202326;
+      --border: #303438;
+      --border-bright: #4a5055;
+      --fg: #ecefed;
+      --muted: #a5aaa7;
+      --accent: #d3a348;
+      --accent-hover: #e4b65e;
+      --accent-pressed: #b8862e;
+      --positive: #b7bfaa;
+      --error: #d5736b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; background: var(--bg); color: var(--fg); }
+    body {
+      overflow: hidden;
+      font-family: var(--font-ui);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    button, input { font: inherit; }
+    [hidden] { display: none !important; }
+    .sr-only, #status, #selection {
+      position: fixed;
+      width: 1px; height: 1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    #app { width: 100vw; height: 100vh; }
+
+    /* ---- Launch surface ---- */
+    .launch-shell, .progress-shell {
+      position: fixed; inset: 0; z-index: 1000;
+      display: grid; place-items: center;
+      overflow: auto;
+      padding: 40px 24px;
+      background: var(--bg);
+    }
+
+    .launch-card {
+      width: min(680px, 100%);
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    /* Compact instrument nameplate */
+    .launch-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .header-dot {
+      width: 8px; height: 8px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .header-title {
+      color: var(--fg);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .header-sep {
+      color: var(--border-bright);
+    }
+    .header-badge {
+      margin-left: auto;
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      color: var(--positive);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+
+    .launch-body { padding: 24px 20px; }
+
+    .intro {
+      max-width: 52ch;
+      margin-bottom: 24px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .field-label .num {
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .field-label .sep { color: var(--border-bright); }
+
+    /* ---- Drop zones ---- */
+    .drop-zone {
+      position: relative;
+      width: 100%;
+      border: 1px dashed var(--border-bright);
+      background: var(--bg);
+      color: var(--fg);
+      text-align: left;
+      transition: border-color 140ms ease, background 140ms ease;
+      font-family: inherit;
+    }
+    .drop-zone:hover, .drop-zone.is-over {
+      border-color: var(--accent-hover);
+      border-style: solid;
+      background: var(--surface-2);
+    }
+    .drop-browse {
+      width: 100%;
+      border: 0;
+      color: inherit;
+      background: transparent;
+      cursor: pointer;
+      text-align: inherit;
+    }
+    .drop-browse:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+    .drop-browse:active { background: rgba(211, 163, 72, 0.07); }
+    .board-drop { margin-bottom: 20px; }
+    .board-browse {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 44px 14px 16px;
+    }
+    .drop-icon {
+      width: 36px; height: 36px;
+      display: grid; place-items: center;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .icon { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: square; stroke-linejoin: miter; }
+    .drop-icon .icon { width: 20px; height: 20px; }
+    .drop-text { flex: 1; min-width: 0; }
+    .drop-title {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--fg);
+    }
+    .drop-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .file-chip {
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 3px 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--fg);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .drop-zone:not(.has-file) .file-chip { display: none; }
+    .drop-zone.has-file { border-style: solid; border-color: var(--border); }
+    .drop-zone.has-file .drop-icon { color: var(--positive); border-color: var(--positive); }
+
+    .file-remove {
+      position: absolute;
+      top: 6px; right: 6px;
+      z-index: 4;
+      display: none;
+      width: 28px; height: 28px;
+      align-items: center; justify-content: center;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      line-height: 1;
+      transition: color 100ms ease, border-color 100ms ease, background 100ms ease;
+    }
+    .file-remove .icon { width: 14px; height: 14px; }
+    .file-remove:hover { color: var(--error); border-color: var(--error); background: var(--surface-2); }
+    .file-remove:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+    .file-remove:active { background: var(--bg); }
+    .drop-zone.has-file .file-remove { display: flex; }
+
+    /* ---- Photo grid ---- */
+    .photo-hint {
+      max-width: 70ch;
+      margin: -2px 0 10px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--border);
+      margin-bottom: 24px;
+    }
+    .photo-drop {
+      min-height: 160px;
+      overflow: hidden;
+      border: none;
+      background: var(--bg);
+    }
+    .photo-browse { position: absolute; inset: 0; }
+    .photo-drop:hover, .photo-drop.is-over {
+      border: none;
+      background: var(--surface-2);
+    }
+    .photo-copy {
+      position: absolute; inset: 0; z-index: 2;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 6px;
+      padding: 16px;
+      text-align: center;
+      background: var(--bg);
+    }
+    .photo-copy .icon { width: 24px; height: 24px; color: var(--muted); }
+    .side-tag {
+      position: absolute;
+      left: 0; top: 0;
+      z-index: 3;
+      padding: 3px 8px;
+      background: var(--surface-2);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .photo-preview {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      filter: saturate(0.7) brightness(0.55);
+      transition: opacity 160ms ease;
+    }
+    .photo-drop.has-file .photo-preview { opacity: 1; }
+    .photo-drop.has-file .photo-copy {
+      align-content: end;
+      background: none;
+    }
+    .photo-drop.has-file .photo-copy .icon { display: none; }
+    .photo-drop.has-file .drop-subtitle { color: var(--fg); }
+
+    /* ---- Actions ---- */
+    .launch-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .drop-hint {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .action-group { display: flex; gap: 8px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      color: var(--fg);
+      background: var(--surface);
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      text-decoration: none;
+      transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+    }
+    .btn:hover, .btn:focus-visible {
+      outline: none;
+      color: var(--accent-hover);
+      border-color: var(--border-bright);
+      background: var(--surface-2);
+    }
+    .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+    .btn.primary {
+      border-color: var(--accent);
+      color: var(--bg);
+      background: var(--accent);
+      font-weight: 700;
+    }
+    .btn.primary:hover, .btn.primary:focus-visible {
+      color: var(--bg);
+      border-color: var(--accent-hover);
+      background: var(--accent-hover);
+    }
+    .btn:active { background: var(--bg); }
+    .btn.primary:active { background: var(--accent-pressed); }
+    .btn:disabled {
+      cursor: not-allowed;
+      color: var(--muted);
+      border-color: var(--border);
+      background: var(--bg);
+    }
+    .btn .icon { width: 16px; height: 16px; }
+
+    /* ---- Progress ---- */
+    .progress-shell { z-index: 1100; }
+    .progress-card {
+      width: min(440px, 100%);
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .progress-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .spinner {
+      flex-shrink: 0;
+      width: 14px; height: 14px;
+      border: 2px solid var(--border-bright);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 800ms linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .progress-title {
+      font-weight: 700;
+      color: var(--fg);
+      letter-spacing: 0.02em;
+    }
+    .progress-body { padding: 20px 16px; }
+    .progress-message {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 16px;
+      min-height: 18px;
+    }
+    .progress-track {
+      height: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .progress-fill {
+      width: 100%; height: 100%;
+      background: var(--accent);
+      transform: scaleX(0.2);
+      transform-origin: left center;
+      transition: transform 220ms cubic-bezier(.25,.8,.25,1);
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+    .progress-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .progress-shell.is-error .spinner {
+      animation: none;
+      border: none;
+      width: 14px; height: 14px;
+      display: grid; place-items: center;
+      color: var(--error);
+    }
+    .progress-shell.is-error .spinner::after {
+      content: "!";
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .progress-shell.is-error .progress-fill { background: var(--error); }
+    .progress-shell.is-error #progressCancel { display: none; }
+
+    .viewer-action {
+      position: fixed;
+      right: 10px;
+      bottom: 34px;
+      z-index: 900;
+      background: rgba(24, 26, 28, 0.96);
+    }
+
+    @media (max-width: 680px) {
+      .launch-shell { place-items: start center; padding: 12px; }
+      .launch-header { flex-wrap: wrap; }
+      .header-badge { margin-left: 0; }
+      .launch-body { padding: 16px; }
+      .photo-grid { grid-template-columns: 1fr; }
+      .photo-drop { min-height: 140px; }
+      .launch-actions { flex-direction: column; align-items: stretch; }
+      .action-group { display: grid; grid-template-columns: 1fr 1fr; }
+      .drop-hint { text-align: center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+      .spinner { animation: none; border-color: var(--accent); }
+    }
+    @media (forced-colors: active) {
+      .header-dot, .progress-fill { background: Highlight; }
+      .drop-zone, .btn, .file-remove { border-color: ButtonText; }
+      .drop-browse:focus-visible, .btn:focus-visible, .file-remove:focus-visible { outline-color: Highlight; }
+    }
+  </style>
+</head>
+<body>
+  <main id="launch" class="launch-shell">
+    <section class="launch-card" aria-labelledby="launchTitle">
+      <header class="launch-header">
+        <span class="header-dot" aria-hidden="true"></span>
+        <span class="header-title">KiStone</span>
+        <span class="header-sep">/</span>
+        <span>PCB photo registration</span>
+        <span class="header-badge">LOCAL</span>
+        <h1 id="launchTitle" class="sr-only">KiStone</h1>
+      </header>
+
+      <div class="launch-body">
+        <p class="intro">Drop a KiCad board and photos of the physical PCB. KiStone generates registration masks, matches them in-browser, and overlays the interactive board on your photos.</p>
+
+        <h2 class="field-label"><span class="num">01</span><span class="sep">/</span> KiCad board</h2>
+        <div id="boardDrop" class="drop-zone board-drop" data-drop="board">
+          <button id="boardBrowse" class="drop-browse board-browse" type="button" aria-label="Choose a KiCad PCB file">
+            <span class="drop-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3M9 9h6v6H9z"/></svg></span>
+            <span class="drop-text">
+              <span class="drop-title">drop .kicad_pcb here</span>
+              <span class="drop-subtitle">or click to browse</span>
+            </span>
+            <span id="boardFileChip" class="file-chip"></span>
+          </button>
+          <button class="file-remove" data-remove="board" type="button" aria-label="Remove board file"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+
+        <h2 class="field-label"><span class="num">02</span><span class="sep">/</span> Board photographs</h2>
+        <p id="photoHint" class="photo-hint">Use a sharp, straight-on photo. Keep every board edge visible and avoid glare.</p>
+        <div class="photo-grid">
+          <div id="frontDrop" class="drop-zone photo-drop" data-drop="F">
+            <button id="frontBrowse" class="drop-browse photo-browse" type="button" aria-label="Choose a front-side PCB photograph" aria-describedby="photoHint">
+              <span class="side-tag">FRONT</span>
+              <img id="frontPreview" class="photo-preview" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="" hidden />
+              <span class="photo-copy">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16"/><circle cx="9" cy="10" r="2"/><path d="m5 18 4-4 3 3 3-4 4 5M18 2v6M15 5h6"/></svg>
+                <span class="drop-title">front photo</span>
+                <span id="frontFileName" class="drop-subtitle">drop or browse</span>
+              </span>
+            </button>
+            <button class="file-remove" data-remove="F" type="button" aria-label="Remove front photograph"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div id="backDrop" class="drop-zone photo-drop" data-drop="B">
+            <button id="backBrowse" class="drop-browse photo-browse" type="button" aria-label="Choose an optional back-side PCB photograph" aria-describedby="photoHint">
+              <span class="side-tag">BACK / OPTIONAL</span>
+              <img id="backPreview" class="photo-preview" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="" hidden />
+              <span class="photo-copy">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16"/><circle cx="9" cy="10" r="2"/><path d="m5 18 4-4 3 3 3-4 4 5M18 2v6M15 5h6"/></svg>
+                <span class="drop-title">back photo</span>
+                <span id="backFileName" class="drop-subtitle">drop or browse</span>
+              </span>
+            </button>
+            <button class="file-remove" data-remove="B" type="button" aria-label="Remove back photograph"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+        </div>
+
+        <footer class="launch-actions">
+          <span class="drop-hint">Drop all files anywhere on this panel</span>
+          <div class="action-group">
+            <a id="openExample" class="btn" href="?example=itsybitsy-rp2040">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M8 15h8"/></svg>
+              example
+            </a>
+            <button id="buildOverlay" class="btn primary" type="button" disabled>
+              build overlay
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5"/></svg>
+            </button>
+          </div>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <section id="progress" class="progress-shell" hidden aria-labelledby="progressTitle">
+    <div class="progress-card">
+      <div class="progress-header">
+        <div class="spinner" aria-hidden="true"></div>
+        <span class="progress-title" id="progressTitle">registering</span>
+      </div>
+      <div class="progress-body">
+        <p id="progressMessage" class="progress-message">Preparing files…</p>
+        <div id="progressTrack" class="progress-track" role="progressbar" aria-label="Registration stage" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <div class="progress-meta"><span>stage-based · runs locally</span><span id="progressPercent">1 / 5</span></div>
+        <div class="progress-actions">
+          <button id="progressCancel" class="btn" type="button">cancel</button>
+          <button id="progressReset" class="btn" type="button" hidden>review files</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <span id="status" role="status" aria-live="polite" aria-atomic="true">waiting for files</span>
+  <span id="selection" role="status" aria-live="polite" aria-atomic="true"></span>
+  <div id="app"></div>
+  <button id="newSession" class="btn viewer-action" type="button" hidden>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7v5h5M5.5 12a7 7 0 1 1 2 5"/></svg>
+    new session
+  </button>
+
+  <input id="boardPicker" type="file" accept=".kicad_pcb" hidden />
+  <input id="photoPicker" type="file" accept="image/*" hidden />
+
+  <script type="module" src="./bundle.js?v=20260717-edge-pan-lock"></script>
+</body>
+</html>

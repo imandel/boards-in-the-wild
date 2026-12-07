@@ -37,7 +37,7 @@ def verify_inputs(inputs: dict[str, dict[str, str]]) -> dict[str, str]:
     """Check every ``{name: {path, sha256}}`` input; return name -> sha256."""
     verified = {}
     for name, spec in sorted(inputs.items()):
-        path = Path(os.path.expandvars(spec["path"]))  # $ECAD_RUNS / $ECAD_DATA
+        path = Path(spec["path"])
         actual = sha256_file(path)
         if actual != spec["sha256"]:
             raise ValueError(f"{name}: sha256 {actual} != expected {spec['sha256']} ({path})")

@@ -1,16 +1,16 @@
 # Provenance of `paper_figures/`
 
-Copied from the private `imandel/ecad-corpus` repository, directory
-`experiments/paper_figures`, at commit `55bf6906f9e4c1b22122bc8140807bd34ab98e78`
-(branch `exp/paper-camera-ready-analysis`), on 2026-09-29.
+Copied from `experiments/paper_figures/` in the development repository (`ecad-corpus`) at
+commit `16f4528` (branch `exp/paper-camera-ready-analysis`, 2026-10-01).
 
-Changes made when copying (no behavior change beyond path resolution):
+Changes made when copying:
 
-* absolute cluster paths in configs, docstrings and the README were replaced by the
-  placeholders `$ECAD_RUNS/` (project run namespaces) and `$ECAD_DATA/` (legacy project
-  data root); `cr_common.verify_inputs` expands environment variables in input paths.
+- No code logic was modified.
+- Cluster storage roots, checkouts, and tool paths in configs, scripts, and SLURM files were
+  replaced with placeholders (`/data/ecad-corpus-runs`, `/data/...`, `/opt/ecad-corpus`).
+- Comments and free-text `decided_by` fields naming internal reviewer roles were reworded.
 
-The configs name the exact inputs (by SHA-256) behind each paper figure and table. Those
-inputs are internal pipeline receipts; the released dataset tables carry the same counts
-(see the dataset's `manifest.json`). The construction pipeline that produced them will be
-published under `construction/` before the SCF '26 proceedings.
+The JSON configs pin the exact internal pipeline receipts (by SHA-256) that produced the
+paper's figures and tables. The construction code that generated those receipts is archived
+under [`../construction/`](../construction/), and the released Hugging Face dataset carries
+the same final counts in its tables and `manifest.json`.

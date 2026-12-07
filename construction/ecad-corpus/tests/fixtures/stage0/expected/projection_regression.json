@@ -1,0 +1,31 @@
+{
+  "case_id": "projection_regression",
+  "contract_version": 1,
+  "coordinate_system": {
+    "cad_units": "fixture_units",
+    "image_units": "pixels",
+    "origin": "top_left",
+    "y_axis": "down"
+  },
+  "transform": {
+    "type": "affine_scale_translate",
+    "scale_x": 2.0,
+    "scale_y": 2.0,
+    "translate_x": 10.0,
+    "translate_y": 20.0
+  },
+  "input_components": [
+    {"component_id": "R1", "bbox_cad": [5.0, 4.0, 3.0, 2.0]},
+    {"component_id": "U1", "bbox_cad": [20.0, 10.0, 5.0, 4.0]}
+  ],
+  "expected_projected_components": [
+    {"component_id": "R1", "bbox_image": [20.0, 28.0, 6.0, 4.0]},
+    {"component_id": "U1", "bbox_image": [50.0, 40.0, 10.0, 8.0]}
+  ],
+  "assertions": [
+    "preserve_component_ids",
+    "apply_scale_then_translation_to_bbox_origin_and_size",
+    "all_coordinates_finite",
+    "output_bbox_has_positive_width_and_height"
+  ]
+}

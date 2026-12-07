@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90" viewBox="0 0 160 90">
+  <title>Synthetic back populated PCB photo</title>
+  <rect width="160" height="90" fill="#d8d8d8"/>
+  <rect x="20" y="15" width="120" height="60" rx="3" fill="#174d35" stroke="#f2d34f" stroke-width="2"/>
+  <circle cx="40" cy="30" r="4" fill="#d4d4d4"/><circle cx="54" cy="61" r="4" fill="#d4d4d4"/>
+  <rect x="98" y="27" width="22" height="11" fill="#b5b5b5"/><path d="M28 48h98M75 20v46" stroke="#d7b63e" stroke-width="1" fill="none"/>
+</svg>

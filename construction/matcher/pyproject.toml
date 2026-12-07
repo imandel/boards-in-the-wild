@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ecad-match-bench"
+version = "0.0.0"
+description = "Isolated Stage 4A ECAD render/photo matching benchmark"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = ["pyarrow>=20,<26"]
+
+[dependency-groups]
+# Model/runtime dependencies are intentionally empty until the benchmark contract is
+# frozen. Add pinned groups separately so one model's constraints do not silently alter
+# another model or the core ecad-corpus environment.
+base = []
+xfeat = [
+    "kornia>=0.8,<0.9",
+    "numpy>=2.0,<3",
+    "opencv-python-headless>=4.10,<5",
+    "torch>=2.6,<2.9",
+]
+romav2 = [
+    "romav2",
+]
+loma = [
+    "lomatch",
+    "safetensors>=0.5,<1",
+]
+minima = [
+    "huggingface-hub>=0.22,<2",
+    "loguru>=0.6,<1",
+    "omegaconf>=2.3,<3",
+    "yacs>=0.1.8,<1",
+]
+render-probes = [
+    "cairosvg>=2.7,<3",
+]
+dev = ["pytest>=8,<9", "ruff>=0.12,<0.13"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ecad_match_bench"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+ignore = ["E501", "UP038"]
+
+[tool.uv.sources]
+romav2 = { git = "https://github.com/Parskatt/RoMaV2.git", rev = "95c9968145c8906b7b59383258e9f73b02853d89" }
+lomatch = { git = "https://github.com/davnords/LoMa.git", rev = "9105854833f55d18194d0505d913f0a74b194ef0" }

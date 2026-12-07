@@ -1,0 +1,62 @@
+{
+  "name": "camera-ready-v3",
+  "accepted_set": "paper-accepted-mappings/v3 (match-expand-v3-paper-accepted-mappings-v3, success sha256 8cfcb1096dc46bd74dcd6985e890cdf7aa2b1cc438898dc53d0138a1eccf082f); v3-safe = in_v3_safe (representative photo PRIMARY)",
+  "inputs": {
+    "v3_success": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-paper-accepted-mappings-v3/success.json",
+      "sha256": "8cfcb1096dc46bd74dcd6985e890cdf7aa2b1cc438898dc53d0138a1eccf082f"
+    },
+    "v3_summary": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-paper-accepted-mappings-v3/summary.json",
+      "sha256": "60d6e4d9c70d3f02c06053da944db82781ac70b9c410415a22f466fc9b445330"
+    },
+    "v3_accepted": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-paper-accepted-mappings-v3/accepted_mappings.parquet",
+      "sha256": "ad2bd57a883a1c77924aa4c71077a81aa8141c5eead9da2919e243d958e9881c"
+    },
+    "v3_aliases": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-paper-accepted-mappings-v3/mapping_aliases.parquet",
+      "sha256": "85709baf80c8624408b42df2ae848948154cb01ac01b9be85de4cd8a853dacf4"
+    },
+    "v3_v2_delta": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-paper-accepted-mappings-v3/v2_delta.parquet",
+      "sha256": "d7bf4a2d4ae4b2e10c525bd0ff169e2483f8fd2f34fa5f7b9197aeb9d495d5db"
+    },
+    "l2_regions_summary": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-run-v1/selection/l2_regions/summary.json",
+      "sha256": "220b3e3aa8019360d0cb701119f8a072ae638c0319915095f076d38ba882b7bd"
+    },
+    "l2_accept_summary": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-run-v1/l2/accept/summary.json",
+      "sha256": "faf5446b88ed185ba36f91634af5a71ec8fc5704d12a70c34f8e51fa88fc882b"
+    },
+    "check_F_v1_summary": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-run-v1/l2/check_F_v1/summary.json",
+      "sha256": "312870ab6710a550d930176456f5261cf56e853004d48925519d7bff719a6e93"
+    },
+    "check_B_v2_summary": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-run-v1/l2/check_B_v2/summary.json",
+      "sha256": "227f576f8e8cd38bc3c3b063e336903a9247c04b5164c363135a620a484640a6"
+    },
+    "check_Bnp_v1_summary": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-run-v1/l2/check_Bnp_v1/summary.json",
+      "sha256": "6cfdcf6e29685ca9ab737fdcf3fd8978b56fe3bf1072d3de27a4fb6369395c05"
+    },
+    "exif_census_summary": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-exif-census-v1/summary.json",
+      "sha256": "5176a76e7079a5559c6fd93eecab0a379a3d09110f38cea2e03a5fb5e8764283"
+    },
+    "exif_photo_orientation": {
+      "path": "/data/ecad-corpus-runs/match-expand-v3-exif-census-v1/photo_orientation.parquet",
+      "sha256": "e58150caf73a4fc84a08356291587aeb454269e26b6eb41e203ddd29a4d8f3a6"
+    },
+    "photo_table": {
+      "path": "/data/ecad-corpus-runs/release-hf-v1-photo-urls-v2/photo_urls.parquet",
+      "sha256": "3a3a17705aa58b93ef316ae44cc32c97a43dbe2fb9fbb2253f71dc1cd119fa71"
+    },
+    "prisma_v2_counts": {
+      "path": "/data/ecad-corpus-runs/paper-cr-prisma-v1/prisma_counts.json",
+      "sha256": "562da6b369a17be43d511f3915d72671c6e49ff1eb26b2705b27634c469d292e"
+    }
+  }
+}

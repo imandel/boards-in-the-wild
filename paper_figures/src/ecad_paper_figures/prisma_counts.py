@@ -6,7 +6,7 @@ transition closes arithmetically, and writes ``prisma_counts.json`` plus a
 
     uv run --project experiments/paper_figures --frozen python -m ecad_paper_figures.prisma_counts \
         --config experiments/paper_figures/configs/camera_ready_prisma_v2.json \
-        --output $ECAD_RUNS/paper-cr-prisma-v1
+        --output /data/ecad-corpus-runs/paper-cr-prisma-v1
 
 A v3 rerun needs only a new config naming the v3 receipts and a new output namespace.
 """

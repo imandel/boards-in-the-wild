@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+#SBATCH --job-name=ecad-pcbrnd-rescue
+#SBATCH --partition=default_partition
+#SBATCH --requeue
+#SBATCH --constraint=avx2
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=8G
+#SBATCH --time=02:00:00
+
+set -euo pipefail
+: "${ECAD_WORKTREE:?}" "${MATRIX:?}" "${RUN_ROOT:?}" "${KICAD_CLI:?}"
+: "${PCB_RND:?}" "${PCB_RND_PACKAGE_MANIFEST:?}"
+: "${LEGACY_HW_ROOT:?}" "${LEGACY_OSHWA_ROOT:?}"
+SCRATCH="${SLURM_TMPDIR:-/tmp}/ecad-pcbrnd-rescue-${SLURM_JOB_ID}"
+mkdir -p "$SCRATCH/home" "$SCRATCH/tmp" "$SCRATCH/xdg-cache" "$SCRATCH/xdg-config" "$SCRATCH/xdg-data"
+export HOME="$SCRATCH/home" TMPDIR="$SCRATCH/tmp"
+export XDG_CACHE_HOME="$SCRATCH/xdg-cache" XDG_CONFIG_HOME="$SCRATCH/xdg-config"
+export XDG_DATA_HOME="$SCRATCH/xdg-data"
+cd "$ECAD_WORKTREE"
+uv run ecad normalize smoke-run \
+  --matrix "$MATRIX" --run-root "$RUN_ROOT" \
+  --source-root "legacy_hw=$LEGACY_HW_ROOT" \
+  --source-root "legacy_oshwa=$LEGACY_OSHWA_ROOT" \
+  --kicad-cli "$KICAD_CLI" \
+  --pcb-rnd "$PCB_RND" --pcb-rnd-package-manifest "$PCB_RND_PACKAGE_MANIFEST" \
+  --scratch-root "$SCRATCH/items" --workers 4 --timeout 300

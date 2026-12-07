@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+#SBATCH --job-name=ecad-norm-full
+#SBATCH --partition=default_partition
+#SBATCH --requeue
+#SBATCH --constraint=avx2
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=16G
+#SBATCH --time=08:00:00
+
+set -euo pipefail
+: "${ECAD_WORKTREE:?}" "${HASH_MERGE_ROOT:?}" "${RUN_ROOT:?}" "${KICAD_CLI:?}"
+: "${LEGACY_HW_ROOT:?}" "${LEGACY_OSHWA_ROOT:?}" "${SLURM_ARRAY_TASK_ID:?}"
+SCRATCH="${SLURM_TMPDIR:-/tmp}/ecad-normalize-${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID}"
+mkdir -p "$SCRATCH/home" "$SCRATCH/tmp" "$SCRATCH/xdg"
+export HOME="$SCRATCH/home" TMPDIR="$SCRATCH/tmp" XDG_CACHE_HOME="$SCRATCH/xdg"
+export XDG_CONFIG_HOME="$SCRATCH/xdg-config" XDG_DATA_HOME="$SCRATCH/xdg-data"
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME"
+EXTRA_TOOLS=()
+if [[ -n "${PCB_RND:-}" ]]; then
+  : "${PCB_RND_PACKAGE_MANIFEST:?required when PCB_RND is configured}"
+  EXTRA_TOOLS+=(--pcb-rnd "$PCB_RND" --pcb-rnd-package-manifest "$PCB_RND_PACKAGE_MANIFEST")
+fi
+cd "$ECAD_WORKTREE"
+uv run python -m ecad_corpus.normalize.production normalize-shard \
+  --hash-merge-root "$HASH_MERGE_ROOT" --run-root "$RUN_ROOT" \
+  --source-root "legacy_hw=$LEGACY_HW_ROOT" \
+  --source-root "legacy_oshwa=$LEGACY_OSHWA_ROOT" \
+  --shard-id "$SLURM_ARRAY_TASK_ID" --kicad-cli "$KICAD_CLI" \
+  --scratch-root "$SCRATCH/items" --workers 8 --timeout 300 \
+  "${EXTRA_TOOLS[@]}"

@@ -1,0 +1,264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "review-spec/v1",
+  "title": "Canonical ECAD review specification",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "spec_id", "task", "subject", "media", "layout", "labels"],
+  "properties": {
+    "schema_version": {"const": "review-spec/v1"},
+    "spec_id": {"type": "string", "minLength": 1},
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "subject_type"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "title": {"type": "string", "minLength": 1},
+        "subject_type": {"type": "string", "minLength": 1}
+      }
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id_field"],
+      "properties": {"id_field": {"$ref": "#/$defs/fieldName"}}
+    },
+    "media": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "uri_field"],
+        "properties": {
+          "key": {"type": "string", "minLength": 1},
+          "uri_field": {"$ref": "#/$defs/fieldName"},
+          "sha256_field": {"$ref": "#/$defs/fieldName"},
+          "kind": {"type": "string", "minLength": 1},
+          "role": {"type": "string", "minLength": 1},
+          "optional": {"type": "boolean"}
+        }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "enum": [
+            "single_image",
+            "side_by_side",
+            "overlay",
+            "ranked_gallery",
+            "coco_component_overlay",
+            "point_correspondence",
+            "structured_form",
+            "geometry_form"
+          ]
+        },
+        "rank_field": {"$ref": "#/$defs/fieldName"}
+      }
+    },
+    "metadata": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/fieldName"}
+    },
+    "geometry": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/fieldName"}
+    },
+    "form": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fields"],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "options"],
+            "properties": {
+              "key": {"$ref": "#/$defs/fieldName"},
+              "title": {"type": "string", "minLength": 1},
+              "required": {"type": "boolean"},
+              "options": {
+                "type": "array",
+                "minItems": 1,
+                "items": {"$ref": "#/$defs/labelOption"}
+              }
+            }
+          }
+        },
+        "legend": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["color", "label"],
+            "properties": {
+              "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+              "label": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "context": {
+          "type": "object",
+          "additionalProperties": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "annotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile",
+        "image_media_key",
+        "image_size_field",
+        "reference_polygon_fields",
+        "points",
+        "status_field"
+      ],
+      "properties": {
+        "profile": {"enum": ["visible_contact", "point_marker", "paired_point_marker"]},
+        "image_media_key": {"type": "string", "minLength": 1},
+        "image_size_field": {"$ref": "#/$defs/fieldName"},
+        "reference_polygon_fields": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/fieldName"}
+        },
+        "editable_polygon_set_key": {"$ref": "#/$defs/fieldName"},
+        "points": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/geometryPoint"}
+        },
+        "status_field": {"$ref": "#/$defs/fieldName"}
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "profile": {"const": "visible_contact"},
+            "points": {
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": ["editable_polygon_set_key"]
+        },
+        {
+          "properties": {
+            "profile": {"const": "paired_point_marker"},
+            "points": {"minItems": 2, "maxItems": 2}
+          },
+          "not": {"required": ["editable_polygon_set_key"]}
+        },
+        {
+          "properties": {
+            "profile": {"const": "point_marker"},
+            "points": {"minItems": 1, "maxItems": 1}
+          },
+          "not": {"required": ["editable_polygon_set_key"]}
+        }
+      ]
+    },
+    "labels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/labelOption"}
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "revision_required": {"type": "boolean"},
+        "comment": {"$ref": "#/$defs/enabledRequired"},
+        "conflict": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"enabled": {"type": "boolean"}}
+        }
+      }
+    },
+    "keyboard": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "minLength": 1}
+    },
+    "ordering": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sort": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["field"],
+            "properties": {
+              "field": {"$ref": "#/$defs/fieldName"},
+              "direction": {"enum": ["asc", "desc"]}
+            }
+          }
+        },
+        "filters": {"type": "array", "items": {"type": "object"}}
+      }
+    }
+  },
+  "$defs": {
+    "fieldName": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+    },
+    "labelOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value"],
+      "properties": {
+        "value": {"type": "string", "minLength": 1},
+        "title": {"type": "string", "minLength": 1},
+        "hotkey": {"type": "string", "minLength": 1, "maxLength": 1}
+      }
+    },
+    "geometryPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "title", "status_field"],
+      "properties": {
+        "key": {"$ref": "#/$defs/fieldName"},
+        "title": {"type": "string", "minLength": 1},
+        "status_field": {"$ref": "#/$defs/fieldName"}
+      }
+    },
+    "enabledRequired": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "required": {"type": "boolean"}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"layout": {"properties": {"mode": {"const": "ranked_gallery"}}}}},
+      "then": {"properties": {"layout": {"required": ["mode", "rank_field"]}}}
+    },
+    {
+      "if": {
+        "properties": {
+          "layout": {"properties": {"mode": {"enum": ["structured_form", "geometry_form"]}}}
+        }
+      },
+      "then": {"required": ["form"]}
+    },
+    {
+      "if": {"properties": {"layout": {"properties": {"mode": {"const": "geometry_form"}}}}},
+      "then": {"required": ["annotation"]}
+    }
+  ]
+}

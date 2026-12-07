@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="76" viewBox="0 0 180 76">
+  <title>Synthetic multi-board photo</title>
+  <rect width="180" height="76" fill="#c9c9c9"/>
+  <rect x="8" y="18" width="44" height="40" rx="2" fill="#174d35" stroke="#f2d34f" stroke-width="2"/>
+  <rect x="68" y="18" width="44" height="40" rx="2" fill="#174d35" stroke="#f2d34f" stroke-width="2"/>
+  <rect x="128" y="18" width="44" height="40" rx="2" fill="#174d35" stroke="#f2d34f" stroke-width="2"/>
+  <circle cx="20" cy="31" r="4" fill="#d4d4d4"/><rect x="34" y="40" width="10" height="9" fill="#222"/>
+  <rect x="78" y="28" width="14" height="10" fill="#b5b5b5"/><circle cx="102" cy="48" r="4" fill="#d4d4d4"/>
+  <path d="M135 32h30M135 45h30" stroke="#d7b63e" stroke-width="1"/>
+</svg>

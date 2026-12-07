@@ -1,0 +1,12 @@
+{
+  "name": "camera-ready-solder-jumpers-v2-armC",
+  "note": "Stage 8 v2 canonical candidate merge, arm C (stage8-paper, success.json sha256 b2fb20d3f50221408f26c6966a72f03719ca4a84dc788abfd81189dc24e8aa1d; geometry stage8-kicad-component-geometry/v4). Accepted mappings: frozen v2 stage7_accepted_mappings_v2.",
+  "inputs": {
+    "stage8_merge_success": {"path": "/data/ecad-corpus-runs/stage8-paper-full-c-v1-merge/success.json", "sha256": "b2fb20d3f50221408f26c6966a72f03719ca4a84dc788abfd81189dc24e8aa1d"},
+    "components": {"path": "/data/ecad-corpus-runs/stage8-paper-full-c-v1-merge/components.parquet", "sha256": "8d732be5adce73b20ce2b843ac58700dcfb848195aac2e93b3a0f150f041ead6"},
+    "component_geometries": {"path": "/data/ecad-corpus-runs/stage8-paper-full-c-v1-merge/component_geometries.parquet", "sha256": "94b46c282c5dfb1c18cc5d3da98f5a114c9ae39d7e66f1dc82e23d4716531645"},
+    "pad_attributes": {"path": "/data/ecad-corpus-runs/stage8-paper-full-c-v1-merge/pad_attributes.parquet", "sha256": "3ed32f4fbba4fe5641462ea39ac3fa37e19f612b41645fba57baef5fb211b3c1"},
+    "occupancy_states": {"path": "/data/ecad-corpus-runs/stage8-paper-full-c-v1-merge/occupancy_states.parquet", "sha256": "1054862294e9ff501a8812af6d435d20798616d412899dbab4cae9a1242775c4"},
+    "accepted_mappings": {"path": "/data/ecad-corpus-runs/match-expand-v3-frozen-inputs-v1/unified_match_pipeline_v1/stage7_accepted_mappings_v2/accepted_mappings.parquet", "sha256": "10100de50fa5b280267146a87c71ac6a8cf98066406ebe7addeb1dc92847d377"}
+  }
+}

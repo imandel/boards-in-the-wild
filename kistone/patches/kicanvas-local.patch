@@ -1,0 +1,312 @@
+diff --git a/src/base/math/arc.ts b/src/base/math/arc.ts
+index c4cfe78..308d30d 100644
+--- a/src/base/math/arc.ts
++++ b/src/base/math/arc.ts
+@@ -33,6 +33,33 @@ export class Arc {
+      * Create an Arc given three points on a circle
+      */
+     static from_three_points(start: Vec2, mid: Vec2, end: Vec2, width = 1) {
++        // Boards converted by KiCad's importers (Allegro and Altium in
++        // particular) contain arcs whose three points are collinear or
++        // coincident. Such an arc has no finite center, so the formula below
++        // would produce NaN and Vec2 would throw while the board is parsed.
++        const chord = end.sub(start);
++        const to_mid = mid.sub(start);
++        const span = Math.max(
++            chord.magnitude,
++            to_mid.magnitude,
++            end.sub(mid).magnitude,
++        );
++        if (span === 0) {
++            return new StraightArc([start], width);
++        }
++        if (chord.magnitude === 0) {
++            // KiCad: an arc that ends where it starts is a full circle
++            // centered halfway between the start and the midpoint.
++            const center = start.add(mid).multiply(0.5);
++            return Arc.from_center_start_end(center, start, end, width);
++        }
++        if (
++            Math.abs(to_mid.cross(chord)) <=
++            1e-9 * to_mid.magnitude * chord.magnitude
++        ) {
++            return StraightArc.through(start, mid, end, width);
++        }
++
+         const u = 1000000;
+         const center = arc_center_from_three_points(
+             new Vec2(start.x * u, start.y * u),
+@@ -41,6 +68,9 @@ export class Arc {
+         );
+         center.x /= u;
+         center.y /= u;
++        if (!Number.isFinite(center.x) || !Number.isFinite(center.y)) {
++            return StraightArc.through(start, mid, end, width);
++        }
+         const radius = center.sub(mid).magnitude;
+ 
+         const start_angle = start.sub(center).angle;
+@@ -206,33 +236,87 @@ export class Arc {
+      * Get a bounding box that encloses the entire arc.
+      */
+     get bbox(): BBox {
+-        // An arc's bbox contains at least three points: the radial for the
+-        // start angle, the radial for the end angle, and the radial inbetween.
+-        // However, that doesn't cover all cases. Whenever the arc crosses an
+-        // axis, the radial at that axis must also be included.
+-        const points = [this.start_point, this.mid_point, this.end_point];
+-
+-        if (this.start_angle.degrees < 0 && this.end_angle.degrees >= 0) {
+-            points.push(this.center.add(new Vec2(this.radius, 0)));
++        // Bound what is drawn: the polyline's points plus the extreme point of
++        // every axis the arc crosses, in to_polyline()'s angle convention
++        // (x = cos, y = sin). start_point/mid_point/end_point use
++        // Angle.rotate_point, which is mirrored in y relative to it, so a box
++        // built from them could miss the drawn arc entirely.
++        const points = this.to_polyline();
++        const a = this.start_angle.radians;
++        const b = this.end_angle.radians;
++        const lo = Math.min(a, b);
++        const hi = Math.max(a, b);
++        const quarter = Math.PI / 2;
++        for (let k = Math.ceil(lo / quarter); k * quarter <= hi; k++) {
++            const theta = k * quarter;
++            points.push(
++                new Vec2(
++                    this.center.x + Math.cos(theta) * this.radius,
++                    this.center.y + Math.sin(theta) * this.radius,
++                ),
++            );
+         }
++        return BBox.from_points(points);
++    }
++}
+ 
+-        if (this.start_angle.degrees < 90 && this.end_angle.degrees >= 90) {
+-            points.push(this.center.add(new Vec2(0, this.radius)));
+-        }
++/**
++ * An "arc" whose points are collinear or coincident. It has no finite center
++ * or radius, so it is drawn, like in KiCad, as the straight path through its
++ * points. `center` and `radius` are placeholders (chord midpoint, zero).
++ */
++class StraightArc extends Arc {
++    constructor(
++        private points: Vec2[],
++        width: number,
++    ) {
++        const first = points[0]!;
++        const last = points[points.length - 1]!;
++        super(
++            first.add(last).multiply(0.5),
++            0,
++            new Angle(0),
++            new Angle(0),
++            width,
++        );
++    }
+ 
+-        if (this.start_angle.degrees < 180 && this.end_angle.degrees >= 180) {
+-            points.push(this.center.add(new Vec2(-this.radius, 0)));
+-        }
++    /** Straight path from start to end, keeping mid if it lies outside them. */
++    static through(start: Vec2, mid: Vec2, end: Vec2, width: number) {
++        const chord = end.sub(start);
++        const to_mid = mid.sub(start);
++        const t =
++            (to_mid.x * chord.x + to_mid.y * chord.y) /
++            chord.squared_magnitude;
++        const points = t < 0 || t > 1 ? [start, mid, end] : [start, end];
++        return new StraightArc(
++            points.map((p) => p.copy()),
++            width,
++        );
++    }
+ 
+-        if (this.start_angle.degrees < 270 && this.end_angle.degrees >= 270) {
+-            points.push(this.center.add(new Vec2(0, this.radius)));
+-        }
++    override get start_point() {
++        return this.points[0]!.copy();
++    }
+ 
+-        if (this.start_angle.degrees < 360 && this.end_angle.degrees >= 360) {
+-            points.push(this.center.add(new Vec2(0, this.radius)));
+-        }
++    override get end_point() {
++        return this.points[this.points.length - 1]!.copy();
++    }
+ 
+-        return BBox.from_points(points);
++    override get mid_point() {
++        return this.center.copy();
++    }
++
++    override to_polyline(): Vec2[] {
++        return this.points.map((p) => p.copy());
++    }
++
++    override to_polygon(): Vec2[] {
++        return this.to_polyline();
++    }
++
++    override get bbox(): BBox {
++        return BBox.from_points(this.points);
+     }
+ }
+ 
+diff --git a/src/kc-ui/element.ts b/src/kc-ui/element.ts
+index 0fb60ef..122d25b 100644
+--- a/src/kc-ui/element.ts
++++ b/src/kc-ui/element.ts
+@@ -23,7 +23,7 @@ const common_styles = css`
+ 
+     :host {
+         scrollbar-width: thin;
+-        scrollbar-color: #ae81ff #282634;
++        scrollbar-color: var(--scrollbar-fg) var(--scrollbar-bg);
+     }
+ 
+     ::-webkit-scrollbar {
+diff --git a/src/kc-ui/range.ts b/src/kc-ui/range.ts
+index c9418ae..457c1d9 100644
+--- a/src/kc-ui/range.ts
++++ b/src/kc-ui/range.ts
+@@ -26,89 +26,95 @@ export class KCUIRangeElement extends KCUIElement {
+                 display: block;
+                 width: 100%;
+                 max-width: 100%;
+-                padding-top: 0.25em;
+-                padding-bottom: 0.25em;
++                height: 1.25em;
+                 -webkit-appearance: none;
+                 appearance: none;
+                 font: inherit;
+-                cursor: grab;
++                cursor: ew-resize;
+                 background: transparent;
+-                transition:
+-                    color var(--transition-time-medium) ease,
+-                    box-shadow var(--transition-time-medium) ease,
+-                    outline var(--transition-time-medium) ease,
+-                    background var(--transition-time-medium) ease,
+-                    border var(--transition-time-medium) ease;
+-            }
+-
+-            input[type="range"]:hover {
+-                z-index: 10;
+-                box-shadow: var(--input-range-hover-shadow);
+             }
+ 
+             input[type="range"]:focus {
+-                box-shadow: none;
+                 outline: none;
+             }
+ 
+-            input[type="range"]:disabled:hover {
+-                cursor: unset;
++            input[type="range"]:disabled {
++                cursor: default;
+             }
+ 
+             input[type="range"]::-webkit-slider-runnable-track {
+                 box-sizing: border-box;
+-                height: 0.5em;
+-                border: 1px solid transparent;
+-                border-radius: 0.5em;
+-                background: var(--input-range-bg);
++                height: 4px;
++                border: 1px solid var(--input-range-bg);
++                border-radius: 0;
++                background: var(--input-bg);
+             }
+             input[type="range"]::-moz-range-track {
+                 box-sizing: border-box;
+-                height: 0.5em;
+-                border: 1px solid transparent;
+-                border-radius: 0.5em;
+-                background: var(--input-range-bg);
++                height: 4px;
++                border: 1px solid var(--input-range-bg);
++                border-radius: 0;
++                background: var(--input-bg);
+             }
+ 
+             input[type="range"]:hover::-webkit-slider-runnable-track,
+-            input[type="range"]:focus::-webkit-slider-runnable-track {
+-                border: 1px solid var(--input-range-hover-bg);
++            input[type="range"]:focus-visible::-webkit-slider-runnable-track {
++                border-color: var(--input-range-hover-bg);
+             }
+             input[type="range"]:hover::-moz-range-track,
+-            input[type="range"]:focus::-moz-range-track {
+-                border: 1px solid var(--input-range-hover-bg);
++            input[type="range"]:focus-visible::-moz-range-track {
++                border-color: var(--input-range-hover-bg);
+             }
+ 
+             input[type="range"]:disabled::-webkit-slider-runnable-track {
++                border-color: var(--input-range-disabled-bg);
+                 background: var(--input-range-disabled-bg);
+             }
+             input[type="range"]:disabled::-moz-range-track {
++                border-color: var(--input-range-disabled-bg);
+                 background: var(--input-range-disabled-bg);
+             }
+ 
+             input[type="range"]::-webkit-slider-thumb {
+                 -webkit-appearance: none;
+                 appearance: none;
+-                height: 1em;
+-                width: 1em;
+-                border-radius: 0.5em;
+-                margin-top: -0.3em;
++                width: 6px;
++                height: 14px;
++                margin-top: -5px;
++                border: 1px solid var(--input-bg);
++                border-radius: 0;
+                 background: var(--input-range-fg);
+             }
+             input[type="range"]::-moz-range-thumb {
+-                border: none;
+-                height: 1em;
+-                width: 1em;
+-                border-radius: 100%;
+-                margin-top: -0.3em;
++                box-sizing: border-box;
++                width: 6px;
++                height: 14px;
++                border: 1px solid var(--input-bg);
++                border-radius: 0;
+                 background: var(--input-range-fg);
+             }
+ 
+-            input[type="range"]:focus::-webkit-slider-thumb {
+-                box-shadow: var(--input-range-handle-shadow);
++            input[type="range"]:hover::-webkit-slider-thumb,
++            input[type="range"]:focus-visible::-webkit-slider-thumb {
++                background: var(--input-range-hover-bg);
++            }
++            input[type="range"]:hover::-moz-range-thumb,
++            input[type="range"]:focus-visible::-moz-range-thumb {
++                background: var(--input-range-hover-bg);
++            }
++
++            input[type="range"]:focus-visible {
++                outline: 1px solid var(--input-accent);
++                outline-offset: 2px;
+             }
+-            input[type="range"]:focus::-moz-range-thumb {
+-                box-shadow: var(--input-range-handle-shadow);
++
++            input[type="range"]:disabled::-webkit-slider-thumb {
++                border-color: var(--input-range-disabled-bg);
++                background: var(--input-range-disabled-bg);
++            }
++            input[type="range"]:disabled::-moz-range-thumb {
++                border-color: var(--input-range-disabled-bg);
++                background: var(--input-range-disabled-bg);
+             }
+         `,
+     ];

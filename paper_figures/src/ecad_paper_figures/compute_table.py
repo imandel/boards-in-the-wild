@@ -6,7 +6,7 @@ summed from the frozen shard summaries. Values recorded only in the progress log
 GPU time, Gemini batch cost) are passed in the config with their citation and labelled.
 
     python -m ecad_paper_figures.compute_table --config configs/camera_ready_compute_v2.json \
-        --output $ECAD_RUNS/paper-cr-compute-v1
+        --output /data/ecad-corpus-runs/paper-cr-compute-v1
 """
 
 from __future__ import annotations

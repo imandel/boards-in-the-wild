@@ -1,0 +1,30 @@
+{
+  "name": "camera-ready-solder-jumpers-v3-safe",
+  "note": "Stage 8 v3 merge stage8-paper-v3-d-v1-merge (success e48a2585..., code 28f2163; non-canonical over v2) for all 9,806 v3 relations; accepted mappings = v3-safe rows (paper-cr-v3-counts-v1).",
+  "inputs": {
+    "stage8_merge_success": {
+      "path": "/data/ecad-corpus-runs/stage8-paper-v3-d-v1-merge/success.json",
+      "sha256": "e48a2585bdd90e905b15d30a1a56f9593ae231846d4bfc21ad7b21ebb49e34ba"
+    },
+    "components": {
+      "path": "/data/ecad-corpus-runs/stage8-paper-v3-d-v1-merge/components.parquet",
+      "sha256": "57f3eaf3e9e967056f0b9ff8dc97038707f0ffda6fdc69177eca97c057fe6a84"
+    },
+    "component_geometries": {
+      "path": "/data/ecad-corpus-runs/stage8-paper-v3-d-v1-merge/component_geometries.parquet",
+      "sha256": "9f1418befb4af66aaa3b37fd21d8b502441af3fd99e62bc1849c4007643b65bd"
+    },
+    "pad_attributes": {
+      "path": "/data/ecad-corpus-runs/stage8-paper-v3-d-v1-merge/pad_attributes.parquet",
+      "sha256": "4762e55c18eb5306884d7e14999458e4ef6efa56db2622f21870a64fb2627813"
+    },
+    "occupancy_states": {
+      "path": "/data/ecad-corpus-runs/stage8-paper-v3-d-v1-merge/occupancy_states.parquet",
+      "sha256": "d0a9b0876b4c3426c1c2a04103c1d10a0d8d78e018f52191b9bec42a44e1aa9c"
+    },
+    "accepted_mappings": {
+      "path": "/data/ecad-corpus-runs/paper-cr-v3-counts-v1/accepted_mappings_v3_safe.parquet",
+      "sha256": "c8bdaf44904a9ca9d225e9aa981c330327c58edea864f19fc2d88a1bfb908422"
+    }
+  }
+}

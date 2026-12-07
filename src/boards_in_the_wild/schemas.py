@@ -15,6 +15,14 @@ TABLE_SCHEMA = "boards-in-the-wild.table/v1"
 #: OpenCV ``cv2.imread(path, cv2.IMREAD_COLOR)``, which applies the EXIF orientation.
 PHOTO_COORDINATE_FRAME = "matcher_cv2_imread_color_exif_applied/v1"
 
+#: COCO files (public export; link-only images)
+COCO = {
+    "all": "data/labels/coco/public_component_labels.json",
+    "train": "data/labels/coco/public_component_labels.development_train.json",
+    "validation": "data/labels/coco/public_component_labels.development_validation.json",
+    "test": "data/labels/coco/public_component_labels.development_test.json",
+}
+
 #: table name -> (relative path, primary key)
 TABLES: dict[str, tuple[str, str | None]] = {
     "sources": ("data/sources.parquet", "source_id"),
@@ -27,10 +35,22 @@ TABLES: dict[str, tuple[str, str | None]] = {
     "photos": ("data/photos.parquet", "photo_id"),
     "mappings": ("data/mappings.parquet", "mapping_id"),
     "splits": ("data/splits.parquet", "leakage_family_id"),
+    "mirror_files": ("data/mirror_files.parquet", "mirror_path"),
+    "components": ("data/labels/components.parquet", None),
+    "cad_components": ("data/labels/cad_components.parquet", "component_id"),
+    "open_cad_pads": ("data/labels/open_cad_pads.parquet", None),
+    "component_geometries": ("data/labels/component_geometries.parquet", "geometry_id"),
+    "pad_attributes": ("data/labels/pad_attributes.parquet", "geometry_id"),
     "precision_sampling_frame": ("data/evaluation/precision_sampling_frame.parquet", "pair_id"),
     "precision_final_labels": ("data/evaluation/precision_final_labels.parquet", "review_id"),
     "landmark_annotations": ("data/evaluation/landmark_annotations.parquet", "landmark_row_id"),
     "multiboard_review": ("data/evaluation/multiboard_review.parquet", "review_id"),
+    "landmark_primary_relation_metrics": ("data/evaluation/landmark_primary_relation_metrics.parquet", None),
+    "landmark_primary_unusable_subjects": ("data/evaluation/landmark_primary_unusable_subjects.parquet", None),
+    "landmark_repeat_relation_metrics": ("data/evaluation/landmark_repeat_relation_metrics.parquet", None),
+    "landmark_repeat_cross_annotation_errors": ("data/evaluation/landmark_repeat_cross_annotation_errors.parquet", None),
+    "landmark_repeat_corner_transform_errors": ("data/evaluation/landmark_repeat_corner_transform_errors.parquet", None),
+    "landmark_format_side_metrics": ("data/evaluation/landmark_format_side_metrics.parquet", None),
 }
 
 #: Joins that must close (child table, child column) -> (parent table, parent column).

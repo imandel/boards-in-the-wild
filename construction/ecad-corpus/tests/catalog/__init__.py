@@ -1,0 +1,1 @@
+"""Catalog scanner tests."""

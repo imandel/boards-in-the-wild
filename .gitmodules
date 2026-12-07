@@ -1,0 +1,3 @@
+[submodule "kistone/vendor/kicanvas"]
+	path = kistone/vendor/kicanvas
+	url = https://github.com/theacodes/kicanvas

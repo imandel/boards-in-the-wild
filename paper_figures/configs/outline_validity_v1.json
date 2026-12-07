@@ -1,0 +1,16 @@
+{
+  "schema_version": "paper-figures-outline-validity/v1",
+  "rule": "exclude an object from area plots when its plotted outline area (after the camera_ready_tables area-audit rule) is below 10 mm^2, or when its normalized coordinates hit the +-2^31 nm clamp (+-2147.483647 mm)",
+  "min_valid_area_mm2": 10.0,
+  "decided_by": "first author, 2026-09-29 (drop from Fig. 4 area panel and Fig. 5)",
+  "evidence": "/data/board-in-the-wild-camera-ready/fact-fig5-broken-outlines.md",
+  "clamp_scan_scope": "the six objects below 10 mm^2 were read in full; no corpus-wide clamp scan was run (it needs every normalized file on /data); the largest plotted area after the audit is 1.28e6 mm^2, far below clamp scale (~1.8e7 mm^2)",
+  "excluded": [
+    {"normalized_object_id": "normalized_object_038aae485bb3b8bb175dd0fe", "normalized_sha256": "3c77c9a0bc07d50a4cbb229b29e9e3a83c8a56273bd43bfe1e3b2a8667ade578", "reason": "coordinate_clamp", "detail": "pcb-rnd binary Eagle conversion; footprints at +-2147.484 mm, Edge.Cuts rectangle ~4.28 m wide; measured area 0.065 mm^2"},
+    {"normalized_object_id": "normalized_object_0f2d132c9c1cf3b9d8d5aef9", "normalized_sha256": "bf668cfae1fdff3f1bb02002b39d0a7ab7f235fef7e3a8ccee141ef94e104700", "reason": "coordinate_clamp", "detail": "pcb-rnd binary Eagle conversion; footprints at +-2147.484 mm, Edge.Cuts ~4.23 m; measured area 0.065 mm^2"},
+    {"normalized_object_id": "normalized_object_14b466261723c029f0b85a9f", "normalized_sha256": "94a4c37e5a24f29cd4ef32cb8be6d94246a336ca1d6e8f6dd8e8d090439c121d", "reason": "area_below_10mm2_non_board", "detail": "10 unnamed single non-plated-hole footprints in a closed 2.79 x 2.29 mm outline (hole pattern, not a populated board); 6.39 mm^2"},
+    {"normalized_object_id": "normalized_object_a428bdd52a0febd74da67141", "normalized_sha256": "0da7586c16a8829747d65f224fa676f2ab48cfee3cbfe770341bf4ac8fbe5fa3", "reason": "area_below_10mm2_non_board", "detail": "10 unnamed single non-plated-hole footprints in a closed 2.79 x 3.18 mm outline (hole pattern); 8.87 mm^2"},
+    {"normalized_object_id": "normalized_object_388783a06ae4bdb515cdc9e5", "normalized_sha256": "54c252360d52d203194f194e9f7720a6e5a40997aa6ac9bc3f7272566905b699", "reason": "area_below_10mm2_edge_cuts_mark", "detail": "Allegro; Edge.Cuts holds only a 2.1 x 2.3 mm mark (4.76 mm^2); the board outline is a closed User.1 loop 89.99 x 56.01 mm (5,040 mm^2) around 276 of 294 footprints"},
+    {"normalized_object_id": "normalized_object_d7c11618668c38ea1e8726ae", "normalized_sha256": "c771512a0bc89d546c7ee0dc12a2db9a7df6f026a17528775ed92764cab759cd", "reason": "area_below_10mm2_non_board", "detail": "single TI package footprint (YFQ0004ACAC, 4 pads) in a 3.56 x 2.74 mm outline; 9.75 mm^2"}
+  ]
+}

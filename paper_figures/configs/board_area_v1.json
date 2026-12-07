@@ -1,0 +1,20 @@
+{
+  "schema_version": "paper-figures-board-area/v1",
+  "decided_by": "first author, 2026-09-30 (option A: one corpus-wide board-area definition for Fig. 4 and Fig. 5)",
+  "frozen": "before the new plot was computed; the parameters come from geometry, not from the plot",
+  "region_derivation": "ecad_corpus.normalize.region_derivation board-region-derivation/v5 defaults (>= 2 non-DNP footprints and >= 4 pads; trusted loop = closed Edge.Cuts loop holding >= 90% of the pad centres of the footprints it encloses; synthetic margin 2 mm)",
+  "area_rule": {
+    "dominant_region": "regions[0] of the derivation (trusted loops sort before the synthetic box)",
+    "trusted_loop": "area = bounding box of the trusted loop (Edge.Cuts or approved alternate), unless the oversized-loop guard fires",
+    "oversized_loop_guard": "fires when the loop's bounding-box area exceeds guard_factor x the area of the robust component box of the population points inside the loop's bounding box; guard_factor reuses the 4x factor of the camera-ready area audit",
+    "component_box": "robust component box = per-axis nearest-rank percentiles [trim_low, trim_high] of the population points (non-DNP footprint anchors and pad centres), expanded by margin_mm; for fewer than 51 points the percentiles are the minimum and maximum",
+    "fallback": "no trusted loop, or the guard fired: area = robust component box of all population points",
+    "no_region": "derivation status other than derived (fewer than 2 footprints or 4 pads, or unreadable): area unknown"
+  },
+  "guard_factor": 4.0,
+  "trim_low": 0.02,
+  "trim_high": 0.98,
+  "margin_mm": 2.0,
+  "clamp_mm": 2147.4,
+  "legacy_brd": "legacy Pcbnew .brd objects are upgraded to S-expression with kicad-cli 10.0.3 'pcb upgrade' on a job-local copy before derivation"
+}

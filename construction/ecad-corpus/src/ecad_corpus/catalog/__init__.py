@@ -1,0 +1,78 @@
+"""Stage 1 metadata-only catalog traversal primitives."""
+
+from .identity import LocationIdentityAdapter, default_file_location_id
+from .linux_writer_probe import (
+    CommandOutcome,
+    LinuxProcfsWriterProbe,
+    SlurmQueueTelemetry,
+    SlurmTelemetry,
+    collect_linux_procfs_writer_report,
+)
+from .models import (
+    CatalogBatch,
+    CatalogIssue,
+    CatalogRecord,
+    CatalogShard,
+    EntryType,
+    ScanCheckpoint,
+    ScanProgress,
+    ShardKind,
+    ShardPlan,
+    StatStatus,
+    SymlinkTargetKind,
+)
+from .run_plan import (
+    CATALOG_RUN_PLAN_FORMAT_VERSION,
+    CATALOG_SCOPE_CHECKPOINT_PROTOCOL,
+    CatalogOutputUriTemplates,
+    CatalogRunPlan,
+    CatalogRunPlanError,
+    CatalogRunSettings,
+    CatalogScopeAssignment,
+    RootEnumerationNotAcknowledged,
+    plan_catalog_run,
+)
+from .scanner import (
+    DirectoryCheckpointReader,
+    RootSafetyError,
+    ScanConfig,
+    build_top_level_shard_plan,
+    iter_catalog_events,
+    scan_batches,
+)
+
+__all__ = [
+    "CATALOG_RUN_PLAN_FORMAT_VERSION",
+    "CATALOG_SCOPE_CHECKPOINT_PROTOCOL",
+    "CatalogBatch",
+    "CatalogIssue",
+    "CommandOutcome",
+    "CatalogOutputUriTemplates",
+    "CatalogRecord",
+    "CatalogRunPlan",
+    "CatalogRunPlanError",
+    "CatalogRunSettings",
+    "CatalogScopeAssignment",
+    "CatalogShard",
+    "DirectoryCheckpointReader",
+    "EntryType",
+    "LinuxProcfsWriterProbe",
+    "LocationIdentityAdapter",
+    "RootEnumerationNotAcknowledged",
+    "RootSafetyError",
+    "ScanCheckpoint",
+    "ScanConfig",
+    "ScanProgress",
+    "ShardKind",
+    "ShardPlan",
+    "SlurmQueueTelemetry",
+    "SlurmTelemetry",
+    "StatStatus",
+    "SymlinkTargetKind",
+    "build_top_level_shard_plan",
+    "collect_linux_procfs_writer_report",
+    "default_file_location_id",
+    "iter_catalog_events",
+    "plan_catalog_run",
+    "scan_batches",
+]

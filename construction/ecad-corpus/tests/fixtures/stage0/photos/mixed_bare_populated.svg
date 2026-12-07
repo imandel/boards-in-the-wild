@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="70" viewBox="0 0 160 70">
+  <title>Synthetic mixed bare and populated boards</title>
+  <rect width="160" height="70" fill="#c9c9c9"/>
+  <rect x="8" y="15" width="62" height="40" rx="2" fill="#174d35" stroke="#f2d34f" stroke-width="2"/>
+  <rect x="90" y="15" width="62" height="40" rx="2" fill="#174d35" stroke="#f2d34f" stroke-width="2"/>
+  <path d="M17 30h44M17 41h44" stroke="#d7b63e" stroke-width="1"/>
+  <circle cx="105" cy="28" r="4" fill="#d4d4d4"/><rect x="118" y="36" width="18" height="10" fill="#222"/>
+  <text x="11" y="65" font-size="5" fill="#111">BARE</text><text x="92" y="65" font-size="5" fill="#111">POPULATED</text>
+</svg>

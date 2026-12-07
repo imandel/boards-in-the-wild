@@ -1,0 +1,93 @@
+{
+  "schema_version": "review-spec/v1",
+  "spec_id": "stage6-registration-evaluation-v1",
+  "task": {
+    "id": "stage6_registration_evaluation_v1",
+    "title": "Stage 6 registration and population-candidate review",
+    "subject_type": "registration_hypothesis"
+  },
+  "subject": {"id_field": "review_id"},
+  "media": [
+    {
+      "key": "overview",
+      "uri_field": "overview_uri",
+      "kind": "image",
+      "role": "primary"
+    }
+  ],
+  "layout": {"mode": "single_image"},
+  "metadata": [
+    "review_stratum",
+    "normalized_subject_id",
+    "side",
+    "canonical_format",
+    "selection_status",
+    "predicted_route",
+    "candidate_rank",
+    "matcher_batch_index",
+    "loma_roma_corner_delta",
+    "window_status",
+    "matcher_feed_label",
+    "matcher_feed_old_rank",
+    "matcher_feed_diagnostic",
+    "calibration_labels"
+  ],
+  "labels": [
+    {
+      "value": "correct_populated_board_instance",
+      "title": "Correct identity, side, registration, and populated board instance",
+      "hotkey": "g"
+    },
+    {
+      "value": "correct_identity_bare_or_unpopulated",
+      "title": "Correct identity/registration, but board region is bare or unpopulated",
+      "hotkey": "b"
+    },
+    {
+      "value": "correct_registration_population_unclear",
+      "title": "Correct identity/registration; population or instance remains unclear",
+      "hotkey": "p"
+    },
+    {
+      "value": "wrong_side",
+      "title": "Wrong board side",
+      "hotkey": "s"
+    },
+    {
+      "value": "wrong_board_or_revision",
+      "title": "Wrong board identity or revision",
+      "hotkey": "w"
+    },
+    {
+      "value": "bad_homography",
+      "title": "Identity may be correct, but registration/homography is bad",
+      "hotkey": "h"
+    },
+    {
+      "value": "no_visible_candidate_board",
+      "title": "No usable matching board instance is visible",
+      "hotkey": "n"
+    },
+    {"value": "unclear", "title": "Unclear or requires follow-up", "hotkey": "x"}
+  ],
+  "decision": {
+    "revision_required": true,
+    "comment": {"enabled": true, "required": false},
+    "conflict": {"enabled": true}
+  },
+  "keyboard": {
+    "next": "j",
+    "previous": "k",
+    "save": "enter",
+    "comment": "c"
+  },
+  "ordering": {
+    "sort": [
+      {"field": "review_stratum", "direction": "asc"},
+      {"field": "review_id", "direction": "asc"}
+    ],
+    "filters": [
+      {"id": "unresolved", "field": "review_status", "equals": "unresolved"}
+    ]
+  }
+}

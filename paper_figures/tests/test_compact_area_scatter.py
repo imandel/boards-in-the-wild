@@ -5,6 +5,7 @@ from pathlib import Path
 import matplotlib.image as mpimg
 
 from ecad_paper_figures.compact_area_scatter import (
+    exclude_invalid_outlines,
     legend_handles,
     render_area_scatter,
     scatter_rows,
@@ -85,3 +86,19 @@ def test_render_scatter_is_fixed_size_and_vector(tmp_path: Path) -> None:
     assert b"/Subtype /Image" not in pdf
     image = mpimg.imread(tmp_path / "area_vs_complexity.png")
     assert image.shape[:2] == (1064, 3080)
+
+
+def test_invalid_outlines_are_dropped_and_must_be_listed() -> None:
+    rows = [
+        {"normalized_object_id": "a", "source_format": "Altium", "area_mm2": 6000.0, "area_rule": "outline_extent", "footprint_count": 40},
+        {"normalized_object_id": "b", "source_format": "Eagle", "area_mm2": 0.06, "area_rule": "broken_outline", "footprint_count": 15},
+    ]
+    kept, dropped = exclude_invalid_outlines(rows, {"excluded": [{"normalized_object_id": "b", "reason": "coordinate_clamp"}]})
+    assert [row["normalized_object_id"] for row in kept] == ["a"]
+    assert dropped == [{"normalized_object_id": "b", "source_format": "Eagle", "plotted_area_mm2": 0.06, "reason": "coordinate_clamp"}]
+    try:
+        exclude_invalid_outlines(rows, {"excluded": []})
+    except ValueError as error:
+        assert "not listed" in str(error)
+    else:
+        raise AssertionError("an unlisted object below 10 mm^2 must fail")

@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ecad-corpus"
+description = "Portable foundation for a traceable ECAD corpus pipeline"
+readme = "README.md"
+requires-python = ">=3.11"
+dynamic = ["version"]
+dependencies = ["pyarrow>=25,<26"]
+
+[project.scripts]
+ecad = "ecad_corpus.cli:main"
+
+[dependency-groups]
+# Configuration/plan commands use only the standard library, while the promoted
+# Stage 1 catalog backend uses this project dependency for canonical Parquet tables.
+core = []
+scrape = []
+cad-render = [
+    "cairosvg==2.9.0",
+    "numpy>=2.0,<2.4; python_version < '3.12'",
+    "numpy==2.5.1; python_version >= '3.12'",
+    "opencv-python-headless==4.13.0.92",
+]
+gpu = []
+review = ["pillow>=12,<13", "scipy>=1.15,<2"]
+# CPU tooling for segmentation labels/evaluation (cad_astra_labels, seg_scale_pool,
+# inventory-inv2 scoring). GPU steps use their own pinned Slurm environments.
+seg-labels = [
+    "numpy>=2.0,<2.4; python_version < '3.12'",
+    "numpy==2.5.1; python_version >= '3.12'",
+    "opencv-python-headless==4.13.0.92",
+    "pillow>=12,<13",
+    "pycocotools>=2.0.10,<2.1",
+]
+publish = ["boto3>=1.38,<2"]
+dev = ["ruff>=0.12,<0.13"]
+
+[tool.hatch.version]
+path = "src/ecad_corpus/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ecad_corpus"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+# The formatter handles ordinary wrapping; long immutable schema strings and type
+# expressions stay readable without brittle manual splitting. Tuple isinstance checks
+# are deliberately retained where they communicate accepted runtime categories.
+ignore = ["E501", "UP038"]

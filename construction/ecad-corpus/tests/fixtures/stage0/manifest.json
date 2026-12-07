@@ -1,0 +1,94 @@
+{
+  "fixture_id": "stage0_synthetic_ecad_v1",
+  "contract_version": 1,
+  "provenance": {
+    "kind": "synthetic_test_only",
+    "redistributable": true,
+    "license_adjudication": "deferred",
+    "production_asset_claim": false
+  },
+  "determinism": {
+    "generated_at": null,
+    "random_seed": null,
+    "paths_are_relative": true
+  },
+  "cases": [
+    {
+      "case_id": "native_kicad_front_back",
+      "semantic_roles": ["native_kicad", "front_back"],
+      "cad_asset_paths": ["cad/kicad_native/controller.kicad_pcb"],
+      "sides": ["front", "back"],
+      "expected_normalization": "success",
+      "expected_render": "success"
+    },
+    {
+      "case_id": "eagle_xml",
+      "semantic_roles": ["eagle_xml"],
+      "cad_asset_paths": ["cad/eagle_xml/controller.brd"],
+      "sides": ["front"],
+      "expected_normalization": "success",
+      "expected_render": "success"
+    },
+    {
+      "case_id": "imported_altium_representative",
+      "semantic_roles": ["imported_format", "altium_representative"],
+      "cad_asset_paths": ["cad/imported_altium/representative.PcbDoc.fixture"],
+      "sides": ["front", "back"],
+      "expected_normalization": "success",
+      "expected_render": "success"
+    },
+    {
+      "case_id": "mixed_bare_populated_photo",
+      "semantic_roles": ["mixed_bare_populated_photo"],
+      "photo_asset_paths": ["photos/mixed_bare_populated.svg"],
+      "board_instances": [
+        {"instance_id": "mixed_bare", "population": "bare", "polygon": [[8, 15], [70, 15], [70, 55], [8, 55]]},
+        {"instance_id": "mixed_populated", "population": "populated", "polygon": [[90, 15], [152, 15], [152, 55], [90, 55]]}
+      ]
+    },
+    {
+      "case_id": "multi_board_photo",
+      "semantic_roles": ["multi_board_photo"],
+      "photo_asset_paths": ["photos/multi_board.svg"],
+      "board_instances": [
+        {"instance_id": "multi_left", "population": "populated", "polygon": [[8, 18], [52, 18], [52, 58], [8, 58]]},
+        {"instance_id": "multi_middle", "population": "populated", "polygon": [[68, 18], [112, 18], [112, 58], [68, 58]]},
+        {"instance_id": "multi_right", "population": "bare", "polygon": [[128, 18], [172, 18], [172, 58], [128, 58]]}
+      ]
+    },
+    {
+      "case_id": "normalization_failure",
+      "semantic_roles": ["normalization_failure"],
+      "cad_asset_paths": ["cad/failures/malformed.kicad_pcb"],
+      "expected_normalization": "failure",
+      "expected_reason_code": "parse_error"
+    },
+    {
+      "case_id": "render_failure",
+      "semantic_roles": ["render_failure"],
+      "cad_asset_paths": ["cad/failures/no_outline.kicad_pcb"],
+      "expected_normalization": "success",
+      "expected_render": "failure",
+      "expected_reason_code": "missing_board_outline"
+    },
+    {
+      "case_id": "projection_regression",
+      "semantic_roles": ["projection_regression"],
+      "cad_asset_paths": ["cad/kicad_native/controller.kicad_pcb"],
+      "photo_asset_paths": ["photos/front_populated.svg"],
+      "projection_expectation_path": "expected/projection_regression.json"
+    }
+  ],
+  "assets": [
+    {"path": "cad/kicad_native/controller.kicad_pcb", "asset_kind": "cad", "format": "kicad_native", "synthetic": true},
+    {"path": "cad/eagle_xml/controller.brd", "asset_kind": "cad", "format": "eagle_xml", "synthetic": true},
+    {"path": "cad/imported_altium/representative.PcbDoc.fixture", "asset_kind": "cad", "format": "altium_representative", "synthetic": true},
+    {"path": "cad/failures/malformed.kicad_pcb", "asset_kind": "cad", "format": "kicad_native_synthetic_malformed", "synthetic": true},
+    {"path": "cad/failures/no_outline.kicad_pcb", "asset_kind": "cad", "format": "kicad_native_synthetic_no_outline", "synthetic": true},
+    {"path": "photos/front_populated.svg", "asset_kind": "photo", "format": "synthetic_svg", "synthetic": true},
+    {"path": "photos/back_populated.svg", "asset_kind": "photo", "format": "synthetic_svg", "synthetic": true},
+    {"path": "photos/mixed_bare_populated.svg", "asset_kind": "photo", "format": "synthetic_svg", "synthetic": true},
+    {"path": "photos/multi_board.svg", "asset_kind": "photo", "format": "synthetic_svg", "synthetic": true},
+    {"path": "expected/projection_regression.json", "asset_kind": "expected_contract", "format": "json", "synthetic": true}
+  ]
+}

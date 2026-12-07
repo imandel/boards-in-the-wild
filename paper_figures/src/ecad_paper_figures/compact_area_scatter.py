@@ -18,7 +18,12 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from matplotlib.lines import Line2D
 
-VERSION = "compact-area-scatter/v3"
+VERSION = "compact-area-scatter/v5"
+# v5: with --board-area, the area comes from the corpus-wide board-area table (board-area/v1) and the
+# validity rule is applied by rule: listed objects, plotted area < 10 mm^2, or clamped coordinates.
+# v4: objects listed as invalid outlines (configs/outline_validity_v1.json: plotted area < 10 mm^2 or
+# coordinates at the +-2^31 nm clamp) are left out of the plot instead of drawn as open circles.
+MIN_VALID_AREA_MM2 = 10.0
 FORMAT_ORDER = ["Altium", "Eagle", "KiCad", "Allegro", "Unknown / other"]
 FORMAT_COLORS = {
     "Altium": "#6B4C9A",
@@ -93,6 +98,76 @@ def scatter_rows(
     ]
 
 
+def exclude_invalid_outlines(
+    rows: list[dict[str, Any]], exclusions: dict[str, Any]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Drop the listed invalid-outline objects. Every object whose plotted area is below
+    MIN_VALID_AREA_MM2 must be listed, so the rule cannot silently miss one."""
+    listed = {item["normalized_object_id"]: item for item in exclusions["excluded"]}
+    below = {row["normalized_object_id"] for row in rows if row["area_mm2"] < MIN_VALID_AREA_MM2}
+    missing = sorted(below - set(listed))
+    if missing:
+        raise ValueError(f"objects below {MIN_VALID_AREA_MM2} mm^2 are not listed as invalid: {missing}")
+    kept = [row for row in rows if row["normalized_object_id"] not in listed]
+    dropped = [
+        {
+            "normalized_object_id": row["normalized_object_id"],
+            "source_format": row["source_format"],
+            "plotted_area_mm2": row["area_mm2"],
+            "reason": listed[row["normalized_object_id"]]["reason"],
+        }
+        for row in rows
+        if row["normalized_object_id"] in listed
+    ]
+    return kept, dropped
+
+
+def board_area_rows(designs: list[dict[str, Any]], board_area: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """One point per object with a board-area-table area and components (board-area/v1)."""
+    rows = []
+    for row in designs:
+        area = board_area.get(row["normalized_object_id"], {})
+        if (
+            area.get("area_mm2") is not None
+            and float(area["area_mm2"]) > 0
+            and row.get("footprint_count") is not None
+            and int(row["footprint_count"]) > 0
+            and str(row["source_format"]) in FORMAT_ORDER
+        ):
+            rows.append(
+                {
+                    "normalized_object_id": str(row["normalized_object_id"]),
+                    "source_format": str(row["source_format"]),
+                    "area_mm2": float(area["area_mm2"]),
+                    "area_rule": str(area["area_source"]),
+                    "footprint_count": int(row["footprint_count"]),
+                }
+            )
+    return rows
+
+
+def apply_validity_rule(
+    rows: list[dict[str, Any]], listed: dict[str, Any], board_area: dict[str, dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Drop listed objects, objects with area < MIN_VALID_AREA_MM2, and clamped objects."""
+    listed_ids = {item["normalized_object_id"]: item["reason"] for item in listed["excluded"]}
+    kept, dropped = [], []
+    for row in rows:
+        oid = row["normalized_object_id"]
+        reasons = []
+        if oid in listed_ids:
+            reasons.append("listed:" + listed_ids[oid])
+        if row["area_mm2"] < MIN_VALID_AREA_MM2:
+            reasons.append("area_below_10mm2")
+        if board_area.get(oid, {}).get("clamp"):
+            reasons.append("coordinate_clamp")
+        if reasons:
+            dropped.append({"normalized_object_id": oid, "source_format": row["source_format"], "plotted_area_mm2": row["area_mm2"], "reason": "+".join(reasons)})
+        else:
+            kept.append(row)
+    return kept, dropped
+
+
 def legend_handles(formats: list[str]) -> list[Line2D]:
     return [
         Line2D(
@@ -123,9 +198,8 @@ def render_area_scatter(rows: list[dict[str, Any]], output_dir: Path) -> None:
         figsize=(FIGURE_WIDTH_INCHES, FIGURE_HEIGHT_INCHES),
         constrained_layout=True,
     )
-    broken = [row for row in rows if row.get("area_rule") == "broken_outline"]
     for format_name in present_formats:
-        points = [row for row in rows if row["source_format"] == format_name and row.get("area_rule") != "broken_outline"]
+        points = [row for row in rows if row["source_format"] == format_name]
         axis.scatter(
             [row["area_mm2"] for row in points],
             [row["footprint_count"] for row in points],
@@ -133,16 +207,6 @@ def render_area_scatter(rows: list[dict[str, Any]], output_dir: Path) -> None:
             alpha=POINT_ALPHA,
             color=FORMAT_COLORS[format_name],
             edgecolors="none",
-            rasterized=False,
-        )
-    if broken:
-        axis.scatter(
-            [row["area_mm2"] for row in broken],
-            [row["footprint_count"] for row in broken],
-            s=POINT_SIZE * 3,
-            facecolors="none",
-            edgecolors="#1F2933",
-            linewidths=0.5,
             rasterized=False,
         )
     axis.set_xscale("log")
@@ -200,6 +264,8 @@ def build(
     *,
     design_metrics_path: Path,
     area_audit_path: Path | None = None,
+    outline_exclusions_path: Path | None = None,
+    board_area_path: Path | None = None,
     output_dir: Path,
     expected_designs: int,
     expected_points: int,
@@ -215,6 +281,10 @@ def build(
     inputs = {"design_metrics": _sha256_file(design_metrics_path)}
     if area_audit_path is not None:
         inputs["area_audit"] = _sha256_file(area_audit_path)
+    if outline_exclusions_path is not None:
+        inputs["outline_exclusions"] = _sha256_file(outline_exclusions_path)
+    if board_area_path is not None:
+        inputs["board_area"] = _sha256_file(board_area_path)
     config = {
         "figure_width_inches": FIGURE_WIDTH_INCHES,
         "figure_height_inches": FIGURE_HEIGHT_INCHES,
@@ -241,7 +311,20 @@ def build(
     audit = None
     if area_audit_path is not None:
         audit = {row["normalized_object_id"]: row for row in pq.read_table(area_audit_path).to_pylist()}
-    rows = scatter_rows(designs, audit)
+    excluded: list[dict[str, Any]] = []
+    if board_area_path is not None:
+        board_area = {row["normalized_object_id"]: row for row in pq.read_table(board_area_path).to_pylist()}
+        rows = board_area_rows(designs, board_area)
+        measured_before_exclusion = len(rows)
+        listed = json.loads(outline_exclusions_path.read_text(encoding="utf-8")) if outline_exclusions_path else {"excluded": []}
+        rows, excluded = apply_validity_rule(rows, listed, board_area)
+    else:
+        rows = scatter_rows(designs, audit)
+        measured_before_exclusion = len(rows)
+        if outline_exclusions_path is not None:
+            rows, excluded = exclude_invalid_outlines(
+                rows, json.loads(outline_exclusions_path.read_text(encoding="utf-8"))
+            )
     if len(rows) != expected_points:
         raise ValueError(f"compact scatter point count mismatch: {len(rows)} points")
     rows.sort(key=lambda row: str(row["normalized_object_id"]))
@@ -257,7 +340,9 @@ def build(
         "schema_version": VERSION,
         "request_fingerprint": fingerprint,
         "normalized_objects": len(designs),
+        "measured_objects_before_exclusion": measured_before_exclusion,
         "measured_objects": len(rows),
+        "excluded_invalid_outlines": excluded,
         "format_counts": {
             format_name: int(format_counts[format_name])
             for format_name in FORMAT_ORDER
@@ -300,6 +385,8 @@ def main() -> None:
     parser.add_argument("--design-metrics", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--area-audit", type=Path)
+    parser.add_argument("--outline-exclusions", type=Path)
+    parser.add_argument("--board-area", type=Path)
     parser.add_argument("--expected-designs", type=int, required=True)
     parser.add_argument("--expected-points", type=int, required=True)
     parser.add_argument("--source-fingerprint", required=True)
@@ -310,6 +397,8 @@ def main() -> None:
             build(
                 design_metrics_path=args.design_metrics,
                 area_audit_path=args.area_audit,
+                outline_exclusions_path=args.outline_exclusions,
+                board_area_path=args.board_area,
                 output_dir=args.output_dir,
                 expected_designs=args.expected_designs,
                 expected_points=args.expected_points,

@@ -1,0 +1,14 @@
+osifont-lgpl3fe.ttf
+
+Source: https://github.com/hikikomori82/osifont
+Commit: 2e9aa86a8a09b044e08c00f5a4a2505dc3ca9f6e (master, retrieved 2026-07-23)
+File:   osifont-lgpl3fe.ttf
+SHA-256: 81880ba0a1ba2e15752f5ec536f227a69bec98b73ae8200780804b66750320b6
+
+License: GNU LGPL version 3 with GPL font exception, as published by the
+upstream project README ("osifont-lgpl3fe.ttf - GNU LGPL licence version 3
+with GPL font exception"). The font exception permits embedding the font in
+documents/artifacts without those artifacts becoming subject to the LGPL.
+
+This font is used as one visual hypothesis for Eagle's internal vector face
+(an ISO 3098-style monoline engineering face). It is not Eagle glyph data.
